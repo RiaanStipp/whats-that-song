@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's that song? prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#2B2BFF;--lime:#D4FF3A;--pink:#FF8FD8;--ink:#111;--paper:#F4F1EA;--red:#FF5A4E}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Space Grotesk",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:0 auto;min-height:100%;padding:16px 16px 28px;display:flex;flex-direction:column;gap:16px}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif;font-weight:900;line-height:1.05;margin:0}
+h1{font-size:34px}h2{font-size:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:block;width:100%;min-height:52px;border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:4px 4px 0 var(--ink);font-weight:700;font-size:17px;padding:10px 14px;text-align:left;transition:transform .05s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn.primary{background:var(--lime);text-align:center;font-family:Unbounded;font-weight:900}
+.btn.blue{background:var(--blue);color:#fff;text-align:center}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.right{background:var(--lime)}.btn.wrong{background:var(--red);color:#fff}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.muted{opacity:.7;font-size:14px}
+.cats{margin-bottom:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ghead{font-weight:700;margin:6px 0 8px}
+.cat{min-height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.cat small{font-weight:500;opacity:.75;font-size:13px}
+.cat:nth-child(4n+1){background:var(--lime)}.cat:nth-child(4n+2){background:var(--pink)}.cat:nth-child(4n+3){background:#fff}.cat:nth-child(4n){background:#b9b9ff}
+input{font:inherit;font-size:16px;width:100%;min-height:52px;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;background:#fff}
+.stage{background:var(--blue);border:3px solid var(--ink);border-radius:24px;box-shadow:5px 5px 0 var(--ink);color:#fff;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
+.chips{display:flex;justify-content:space-between;width:100%;font-weight:700;font-size:14px}
+.chip{background:var(--ink);color:var(--lime);border-radius:99px;padding:4px 10px}
+.bloop{height:150px;display:flex;align-items:flex-end;gap:7px;position:relative;padding-top:8px}
+.bar{width:22px;background:var(--lime);border:3px solid var(--ink);border-radius:10px 10px 4px 4px;height:60%;transition:height .12s ease-out}
+.bloop.idle .bar{transition:height .6s ease-in-out}
+.eyes{position:absolute;left:50%;bottom:calc(var(--eh,60%) - 34px);transform:translateX(-50%);display:flex;gap:6px;transition:bottom .12s;pointer-events:none}
+.eye{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--ink);position:relative}
+.eye::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--ink);left:4px;top:3px}
+.bloop.sad .eye::after{top:6px}
+.timer{width:100%;height:12px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--lime);width:100%}
+.timer.low i{background:var(--red)}
+.cliplen{font-family:Unbounded;font-weight:900;font-size:40px;color:var(--lime);-webkit-text-stroke:1.5px var(--ink)}
+.status{min-height:22px;font-weight:700;text-align:center}
+.opts{display:grid;gap:10px}
+.opt b{display:block;font-size:16px}.opt span{font-weight:500;font-size:14px;opacity:.8}
+.reveal{display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px;box-shadow:4px 4px 0 var(--ink)}
+.reveal img{width:64px;height:64px;border-radius:10px;border:2px solid var(--ink);flex:none;object-fit:cover}
+.reveal .pts{font-family:Unbounded;font-weight:900;font-size:22px;margin-left:auto;white-space:nowrap}
+.recap{display:grid;gap:8px}
+.recap div{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-size:14px}
+.recap .len{font-family:Unbounded;font-weight:700;width:46px;flex:none}
+.recap .ok{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;border:2px solid var(--ink)}
+.recap .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score{font-size:56px;color:var(--blue)}
+.cmp{display:grid;gap:6px}
+.cmp div{display:grid;grid-template-columns:48px minmax(0,1fr) 64px 64px;gap:8px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-size:14px}
+.cmp div.h{background:var(--ink);color:var(--lime);font-weight:700}
+.cmp b.w{background:var(--lime);border-radius:6px;padding:0 4px}
+.cmp .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbox{font-size:13px;min-height:44px}
+.foot{font-size:13px;opacity:.7;text-align:center;margin-top:auto}
+.foot a{color:inherit}
+.hide{display:none!important}
+.err{background:var(--pink);border:3px solid var(--ink);border-radius:16px;padding:12px;font-weight:500}
+.party-cta{background:var(--pink);display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.party-cta small{font-weight:500;font-size:14px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.prow .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:inline-block;margin-right:6px;vertical-align:-1px}
+.prow button{height:44px;border:3px solid var(--ink);border-radius:12px;background:#fff;font-weight:700}
+.prow input,.prow select{min-height:48px;padding:8px 10px}
+select{font:inherit;font-size:16px;width:100%;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink)}
+.board{display:grid;gap:6px}
+.board div{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;font-weight:700}
+.board .sw{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.board .n{flex:1}
+.board .d{font-size:13px;font-weight:500;opacity:.75}
+.pass{border:3px solid var(--ink);border-radius:24px;box-shadow:5px 5px 0 var(--ink);padding:28px 18px;text-align:center;display:grid;gap:14px}
+.pass .big{font-size:34px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.who .btn{text-align:center}
+.tag{display:inline-block;background:var(--ink);color:var(--lime);border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.tut-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.skip{background:none;border:0;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px}
+.tscroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tscroll::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:6px 6px 8px;display:grid;gap:14px;align-content:start}
+.art{height:190px;border:3px solid var(--ink);border-radius:24px;box-shadow:5px 5px 0 var(--ink);display:grid;place-items:center;font-family:Unbounded,system-ui;font-weight:900;font-size:40px;line-height:1;text-align:center;padding:12px}
+.art .bloop{height:120px}
+.slide h3{font-family:Unbounded,system-ui;font-weight:900;font-size:22px;line-height:1.1;margin:0}
+.slide p{margin:0;font-size:17px}
+.dots{display:flex;justify-content:center;gap:8px}
+.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.dots i.on{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bar,.eyes{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="row" style="margin-bottom:6px"><h1>What's that song?</h1></div>
+    <button class="btn party-cta" id="partyBtn"><span class="big" style="font-size:20px">Party mode</span><small>One phone on the table, 2 or more players</small></button>
+    <p class="muted" style="margin:12px 0 0"><b>Battle a friend:</b> play any category below, then tap "Challenge a friend" to send them the same 8 clips.</p>
+    <p class="muted" style="margin:10px 0 14px"><b>Solo:</b> 8 clips, each shorter than the last. Pick a pack.</p>
+    <div id="cats"></div>
+    <p id="homeErr" class="err hide"></p>
+  </section>
+
+  <!-- HOW TO PLAY carousel -->
+  <section id="tut" class="screen hide" style="display:flex;flex-direction:column;gap:12px">
+    <div class="tut-top"><span class="tag" id="tutTag">How to play</span><button class="skip" id="tutSkip">Skip</button></div>
+    <div class="tscroll" id="tutScroll" tabindex="0" aria-label="How to play, swipe for more"></div>
+    <div class="dots" id="tutDots"></div>
+    <div class="row"><button class="btn" id="tutPrev" style="flex:1;text-align:center">Back</button><button class="btn primary" id="tutNext" style="flex:2">Next</button></div>
+  </section>
+
+  <!-- BATTLE: incoming challenge or result -->
+  <section id="battle" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <span class="tag" style="align-self:flex-start">Battle</span>
+    <h2 id="bTitle"></h2>
+    <p id="bText" style="margin:0"></p>
+    <div id="bBody" style="display:grid;gap:10px"></div>
+    <button class="btn" id="bHome" style="text-align:center">Go to the home screen</button>
+  </section>
+
+  <!-- LOADING -->
+  <section id="loading" class="screen hide" style="text-align:center;padding-top:60px">
+    <h2 id="loadText">Shuffling the crate…</h2>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <div class="stage">
+      <div class="chips"><span class="chip" id="roundChip">Round 1/8</span><span class="chip" id="scoreChip">0 pts</span></div>
+      <div class="cliplen" id="clipLen">5s</div>
+      <div class="bloop idle" id="bloop"></div>
+      <div class="timer" id="timer"><i id="timerFill"></i></div>
+    </div>
+    <div class="status" id="status">Tap to hear the clip</div>
+    <div class="row">
+      <button class="btn primary" id="playBtn" style="flex:2">Play clip</button>
+      <button class="btn" id="jokerBtn" style="flex:1;text-align:center">Joker ↺</button>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div id="revealBox"></div>
+    <button class="btn primary hide" id="nextBtn">Next round</button>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="over" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <h2 id="overTitle">Game over</h2>
+    <div class="big score" id="finalScore">0</div>
+    <p class="muted" id="bestLine" style="margin:0"></p>
+    <div class="recap" id="recap"></div>
+    <div id="battleBox" style="display:grid;gap:10px"></div>
+    <button class="btn primary" id="againBtn">Play again</button>
+    <button class="btn" id="homeBtn" style="text-align:center">Pick another pack</button>
+  </section>
+
+  <!-- PARTY SETUP -->
+  <section id="pSetup" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Party mode</h2>
+    <p class="muted" style="margin:0">Add everyone in seating order. Each player picks a category. "Surprise me" picks one at random.</p>
+    <div class="prow muted" style="font-weight:700;opacity:1"><span>Name</span><span>Category</span><span></span></div>
+    <div id="pRows" style="display:grid;gap:8px"></div>
+
+    <button class="btn" id="pAdd" style="text-align:center">+ Add player</button>
+    <button class="btn primary" id="pStart">Start the party</button>
+    <p id="pErr" class="err hide"></p>
+    <button class="btn" id="pBack" style="text-align:center">Back</button>
+  </section>
+
+  <!-- PARTY: round intro / scoreboard -->
+  <section id="pIntro" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <span class="tag" id="pIntroTag" style="align-self:flex-start"></span>
+    <h2 id="pIntroTitle"></h2>
+    <p id="pIntroText" style="margin:0"></p>
+    <div class="board" id="pBoard"></div>
+    <button class="btn primary" id="pIntroGo">Go</button>
+    <button class="btn hide" id="pIntroHome" style="text-align:center">Back to home</button>
+  </section>
+
+  <!-- PARTY: pass the phone -->
+  <section id="pPass" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <div class="pass" id="pPassCard">
+      <span id="pPassRound"></span>
+      <div class="big" id="pPassName"></div>
+      <span>takes the phone</span>
+    </div>
+    <button class="btn primary" id="pPassGo">I'm ready</button>
+  </section>
+
+  <!-- PARTY: a player's clip (big round) or the shared clip (lightning) -->
+  <section id="pPlay" class="screen hide" style="display:flex;flex-direction:column;gap:14px">
+    <div class="stage" id="pStage">
+      <div class="chips"><span class="chip" id="pChipL"></span><span class="chip" id="pChipR"></span></div>
+      <div class="cliplen" id="pClipLen">3s</div>
+      <div class="bloop idle" id="pBloop"></div>
+    </div>
+    <div class="status" id="pStatus"></div>
+    <button class="btn primary" id="pPlayBtn">Play clip</button>
+    <div class="opts" id="pOpts"></div>
+    <div id="pWhoBox" class="hide" style="display:grid;gap:10px">
+      <b>Who shouted first?</b>
+      <div class="who" id="pWho"></div>
+      <button class="btn blue" id="pMore">Listen more</button>
+      <div class="row"><button class="btn" id="pReplay" style="text-align:center;flex:1">Replay once</button><button class="btn" id="pNobody" style="text-align:center;flex:1">Nobody knew</button></div>
+    </div>
+    <div id="pReveal"></div>
+    <div id="pJudge" class="row hide"><button class="btn right" id="pRight" style="text-align:center;flex:1"></button><button class="btn wrong" id="pWrong" style="text-align:center;flex:1"></button></div>
+    <button class="btn primary hide" id="pNext">Next</button>
+  </section>
+
+  <p class="foot">Prototype. Music previews by <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a>.</p>
+</main>
+
+<script type="text/plain" id="songdb">
+## Decades
+# 60s hits
+Hey Jude|The Beatles
+Twist and Shout|The Beatles
+(I Can't Get No) Satisfaction|The Rolling Stones
+My Girl|The Temptations
+Stand By Me|Ben E. King
+Be My Baby|The Ronettes
+Good Vibrations|The Beach Boys
+I Got You Babe|Sonny & Cher
+Respect|Aretha Franklin
+Oh, Pretty Woman|Roy Orbison
+The House of the Rising Sun|The Animals
+Can't Help Falling in Love|Elvis Presley
+I'm a Believer|The Monkees
+Light My Fire|The Doors
+Mrs. Robinson|Simon & Garfunkel
+What a Wonderful World|Louis Armstrong
+Ain't No Mountain High Enough|Marvin Gaye & Tammi Terrell
+Somebody to Love|Jefferson Airplane
+Sweet Caroline|Neil Diamond
+Do Wah Diddy Diddy|Manfred Mann
+You Really Got Me|The Kinks
+These Boots Are Made for Walkin'|Nancy Sinatra
+California Dreamin'|The Mamas & the Papas
+I Heard It Through the Grapevine|Marvin Gaye
+Born to Be Wild|Steppenwolf
+Son of a Preacher Man|Dusty Springfield
+Mr. Tambourine Man|The Byrds
+Build Me Up Buttercup|The Foundations
+Brown Eyed Girl|Van Morrison
+My Generation|The Who
+Downtown|Petula Clark
+# 70s hits
+Bohemian Rhapsody|Queen
+Don't Stop Me Now|Queen
+Dancing Queen|ABBA
+Mamma Mia|ABBA
+Stayin' Alive|Bee Gees
+Night Fever|Bee Gees
+Hotel California|Eagles
+Le Freak|Chic
+I Will Survive|Gloria Gaynor
+Superstition|Stevie Wonder
+Imagine|John Lennon
+Go Your Own Way|Fleetwood Mac
+Dream On|Aerosmith
+Y.M.C.A.|Village People
+September|Earth, Wind & Fire
+Rocket Man|Elton John
+Heart of Glass|Blondie
+Lean on Me|Bill Withers
+American Pie|Don McLean
+Sweet Home Alabama|Lynyrd Skynyrd
+Born to Run|Bruce Springsteen
+Killing Me Softly with His Song|Roberta Flack
+Daddy Cool|Boney M.
+Hot Stuff|Donna Summer
+You're So Vain|Carly Simon
+Highway to Hell|AC/DC
+Heroes|David Bowie
+Smoke on the Water|Deep Purple
+You're the One That I Want|John Travolta & Olivia Newton-John
+Car Wash|Rose Royce
+Wuthering Heights|Kate Bush
+Sultans of Swing|Dire Straits
+# 80s hits
+Take On Me|a-ha
+Billie Jean|Michael Jackson
+Sweet Child O' Mine|Guns N' Roses
+Like a Prayer|Madonna
+Girls Just Want to Have Fun|Cyndi Lauper
+Don't You (Forget About Me)|Simple Minds
+Livin' on a Prayer|Bon Jovi
+Every Breath You Take|The Police
+Africa|Toto
+Never Gonna Give You Up|Rick Astley
+Wake Me Up Before You Go-Go|Wham!
+Eye of the Tiger|Survivor
+Sweet Dreams (Are Made of This)|Eurythmics
+Don't Stop Believin'|Journey
+Purple Rain|Prince
+Footloose|Kenny Loggins
+Tainted Love|Soft Cell
+Karma Chameleon|Culture Club
+I Wanna Dance with Somebody (Who Loves Me)|Whitney Houston
+Total Eclipse of the Heart|Bonnie Tyler
+Jump|Van Halen
+The Final Countdown|Europe
+Here I Go Again|Whitesnake
+Relax|Frankie Goes to Hollywood
+Walk Like an Egyptian|The Bangles
+Under Pressure|Queen & David Bowie
+Let's Dance|David Bowie
+Careless Whisper|George Michael
+Blue Monday|New Order
+Ghostbusters|Ray Parker Jr.
+Smalltown Boy|Bronski Beat
+Running Up That Hill (A Deal with God)|Kate Bush
+Just Can't Get Enough|Depeche Mode
+# 90s hits
+Smells Like Teen Spirit|Nirvana
+Wonderwall|Oasis
+...Baby One More Time|Britney Spears
+Wannabe|Spice Girls
+I Want It That Way|Backstreet Boys
+Vogue|Madonna
+Losing My Religion|R.E.M.
+No Scrubs|TLC
+Gangsta's Paradise|Coolio
+Torn|Natalie Imbruglia
+Bitter Sweet Symphony|The Verve
+Macarena|Los del Río
+Barbie Girl|Aqua
+Livin' la Vida Loca|Ricky Martin
+Zombie|The Cranberries
+Black or White|Michael Jackson
+I Will Always Love You|Whitney Houston
+My Heart Will Go On|Céline Dion
+Creep|Radiohead
+Killing Me Softly|Fugees
+Blue (Da Ba Dee)|Eiffel 65
+Mambo No. 5 (A Little Bit of...)|Lou Bega
+Ironic|Alanis Morissette
+Wind of Change|Scorpions
+Believe|Cher
+Tearin' Up My Heart|*NSYNC
+MMMBop|Hanson
+Genie in a Bottle|Christina Aguilera
+Kiss from a Rose|Seal
+Rhythm Is a Dancer|Snap!
+Ice Ice Baby|Vanilla Ice
+Truly Madly Deeply|Savage Garden
+U Can't Touch This|MC Hammer
+# 2000s hits
+Crazy in Love|Beyoncé
+Hey Ya!|OutKast
+Toxic|Britney Spears
+In Da Club|50 Cent
+Umbrella|Rihanna
+Mr. Brightside|The Killers
+Hips Don't Lie|Shakira
+Crazy|Gnarls Barkley
+Since U Been Gone|Kelly Clarkson
+Yeah!|Usher
+Seven Nation Army|The White Stripes
+Poker Face|Lady Gaga
+I Gotta Feeling|The Black Eyed Peas
+Rehab|Amy Winehouse
+Viva la Vida|Coldplay
+Beautiful Day|U2
+Complicated|Avril Lavigne
+It Wasn't Me|Shaggy
+Can't Get You Out of My Head|Kylie Minogue
+Lose Yourself|Eminem
+Hollaback Girl|Gwen Stefani
+Bleeding Love|Leona Lewis
+Chasing Cars|Snow Patrol
+Numb|Linkin Park
+Hot in Herre|Nelly
+SexyBack|Justin Timberlake
+Gold Digger|Kanye West
+Boulevard of Broken Dreams|Green Day
+Fireflies|Owl City
+I Kissed a Girl|Katy Perry
+Dragostea Din Tei|O-Zone
+Apologize|Timbaland
+# 2010s hits
+Rolling in the Deep|Adele
+Uptown Funk|Mark Ronson
+Shape of You|Ed Sheeran
+Despacito|Luis Fonsi
+Happy|Pharrell Williams
+Get Lucky|Daft Punk
+Call Me Maybe|Carly Rae Jepsen
+Somebody That I Used to Know|Gotye
+Shake It Off|Taylor Swift
+Blinding Lights|The Weeknd
+Old Town Road|Lil Nas X
+bad guy|Billie Eilish
+Royals|Lorde
+Party Rock Anthem|LMFAO
+Gangnam Style|PSY
+Wake Me Up|Avicii
+Titanium|David Guetta
+Sorry|Justin Bieber
+Counting Stars|OneRepublic
+Thrift Shop|Macklemore & Ryan Lewis
+Moves Like Jagger|Maroon 5
+Let It Go|Idina Menzel
+Shallow|Lady Gaga
+Firework|Katy Perry
+Diamonds|Rihanna
+Radioactive|Imagine Dragons
+All About That Bass|Meghan Trainor
+Closer|The Chainsmokers
+Cheap Thrills|Sia
+Lean On|Major Lazer
+Stay With Me|Sam Smith
+Dance Monkey|Tones and I
+Hotline Bling|Drake
+# 2020s hits
+Levitating|Dua Lipa
+drivers license|Olivia Rodrigo
+As It Was|Harry Styles
+Flowers|Miley Cyrus
+Anti-Hero|Taylor Swift
+Stay|The Kid LAROI
+Heat Waves|Glass Animals
+Bad Habits|Ed Sheeran
+Peaches|Justin Bieber
+Easy On Me|Adele
+Espresso|Sabrina Carpenter
+Kill Bill|SZA
+Calm Down|Rema
+Unholy|Sam Smith
+Dynamite|BTS
+Beggin'|Måneskin
+Lose Control|Teddy Swims
+Birds of a Feather|Billie Eilish
+Beautiful Things|Benson Boone
+APT.|ROSÉ
+Die With A Smile|Lady Gaga
+Too Sweet|Hozier
+Paint The Town Red|Doja Cat
+Tití Me Preguntó|Bad Bunny
+Not Like Us|Kendrick Lamar
+Water|Tyla
+Pink Pony Club|Chappell Roan
+abcdefu|GAYLE
+Mood|24kGoldn
+positions|Ariana Grande
+Last Night|Morgan Wallen
+Seven|Jung Kook
+Montero (Call Me By Your Name)|Lil Nas X
+## Pop, rock & more
+# Rock classics
+Back in Black|AC/DC
+You Shook Me All Night Long|AC/DC
+Paint It Black|The Rolling Stones
+Gimme Shelter|The Rolling Stones
+We Will Rock You|Queen
+Comfortably Numb|Pink Floyd
+Another Brick in the Wall, Pt. 2|Pink Floyd
+Whole Lotta Love|Led Zeppelin
+Purple Haze|Jimi Hendrix
+Free Bird|Lynyrd Skynyrd
+Baba O'Riley|The Who
+Enter Sandman|Metallica
+Smoke on the Water|Deep Purple
+Hotel California|Eagles
+Walk This Way|Aerosmith
+Rock You Like a Hurricane|Scorpions
+Jump|Van Halen
+Pour Some Sugar on Me|Def Leppard
+Paradise City|Guns N' Roses
+Black Hole Sun|Soundgarden
+Everlong|Foo Fighters
+Under the Bridge|Red Hot Chili Peppers
+Should I Stay or Should I Go|The Clash
+La Grange|ZZ Top
+Born in the U.S.A.|Bruce Springsteen
+Money for Nothing|Dire Straits
+Rebel Rebel|David Bowie
+Iron Man|Black Sabbath
+Layla|Derek & The Dominos
+All Right Now|Free
+Barracuda|Heart
+More Than a Feeling|Boston
+# Indie
+Mr. Brightside|The Killers
+Somebody Told Me|The Killers
+Take Me Out|Franz Ferdinand
+Do I Wanna Know?|Arctic Monkeys
+I Bet You Look Good on the Dancefloor|Arctic Monkeys
+Seven Nation Army|The White Stripes
+Last Nite|The Strokes
+Reptilia|The Strokes
+Float On|Modest Mouse
+Pumped Up Kicks|Foster the People
+Kids|MGMT
+Electric Feel|MGMT
+Ruby|Kaiser Chiefs
+I Predict a Riot|Kaiser Chiefs
+Chelsea Dagger|The Fratellis
+Young Folks|Peter Bjorn and John
+Little Talks|Of Monsters and Men
+Ho Hey|The Lumineers
+Riptide|Vance Joy
+Feel It Still|Portugal. The Man
+Sweater Weather|The Neighbourhood
+Shut Up and Dance|WALK THE MOON
+Pompeii|Bastille
+Dog Days Are Over|Florence + The Machine
+Midnight City|M83
+Heads Will Roll|Yeah Yeah Yeahs
+Maps|Yeah Yeah Yeahs
+Wake Up|Arcade Fire
+1901|Phoenix
+Chocolate|The 1975
+Tongue Tied|Grouplove
+Song 2|Blur
+# Punk & pop punk
+Basket Case|Green Day
+American Idiot|Green Day
+Blitzkrieg Bop|Ramones
+I Wanna Be Sedated|Ramones
+Anarchy in the U.K.|Sex Pistols
+London Calling|The Clash
+Rock the Casbah|The Clash
+Self Esteem|The Offspring
+Pretty Fly (For a White Guy)|The Offspring
+All the Small Things|blink-182
+What's My Age Again?|blink-182
+Dammit|blink-182
+Fat Lip|Sum 41
+In Too Deep|Sum 41
+Sk8er Boi|Avril Lavigne
+Misery Business|Paramore
+Welcome to the Black Parade|My Chemical Romance
+I'm Not Okay (I Promise)|My Chemical Romance
+Sugar, We're Goin Down|Fall Out Boy
+The Middle|Jimmy Eat World
+Ruby Soho|Rancid
+Teenage Kicks|The Undertones
+Ever Fallen in Love (With Someone You Shouldn't've)|Buzzcocks
+Dirty Little Secret|The All-American Rejects
+Gives You Hell|The All-American Rejects
+Hier kommt Alex|Die Toten Hosen
+Schrei nach Liebe|Die Ärzte
+# Metal
+Enter Sandman|Metallica
+Master of Puppets|Metallica
+Nothing Else Matters|Metallica
+Paranoid|Black Sabbath
+The Trooper|Iron Maiden
+Run to the Hills|Iron Maiden
+Breaking the Law|Judas Priest
+Painkiller|Judas Priest
+Ace of Spades|Motörhead
+Chop Suey!|System Of A Down
+Toxicity|System Of A Down
+B.Y.O.B.|System Of A Down
+Duality|Slipknot
+Wait and Bleed|Slipknot
+Freak on a Leash|Korn
+Bodies|Drowning Pool
+Down with the Sickness|Disturbed
+Holy Diver|Dio
+Crazy Train|Ozzy Osbourne
+Raining Blood|Slayer
+Walk|Pantera
+Cowboys from Hell|Pantera
+Symphony of Destruction|Megadeth
+Du hast|Rammstein
+Last Resort|Papa Roach
+Through the Fire and Flames|DragonForce
+Nemo|Nightwish
+Primo Victoria|Sabaton
+Mary On A Cross|Ghost
+# Disco
+Stayin' Alive|Bee Gees
+Le Freak|Chic
+Good Times|Chic
+I Will Survive|Gloria Gaynor
+Y.M.C.A.|Village People
+Hot Stuff|Donna Summer
+I Feel Love|Donna Summer
+Funkytown|Lipps Inc.
+Celebration|Kool & The Gang
+We Are Family|Sister Sledge
+Disco Inferno|The Trammps
+Don't Leave Me This Way|Thelma Houston
+Boogie Wonderland|Earth, Wind & Fire
+Ring My Bell|Anita Ward
+Daddy Cool|Boney M.
+Rasputin|Boney M.
+Dancing Queen|ABBA
+Gimme! Gimme! Gimme! (A Man After Midnight)|ABBA
+Super Freak|Rick James
+Get Down Tonight|KC and the Sunshine Band
+That's the Way (I Like It)|KC and the Sunshine Band
+Lady Marmalade|Labelle
+Car Wash|Rose Royce
+Born to Be Alive|Patrick Hernandez
+Upside Down|Diana Ross
+I'm Coming Out|Diana Ross
+Knock on Wood|Amii Stewart
+Kung Fu Fighting|Carl Douglas
+Rock the Boat|The Hues Corporation
+Don't Stop 'Til You Get Enough|Michael Jackson
+Blame It on the Boogie|The Jacksons
+# Eurodance
+What Is Love|Haddaway
+Rhythm Is a Dancer|Snap!
+The Rhythm of the Night|Corona
+Mr. Vain|Culture Beat
+No Limit|2 Unlimited
+Blue (Da Ba Dee)|Eiffel 65
+Be My Lover|La Bouche
+Scatman (Ski-Ba-Bop-Ba-Dop-Bop)|Scatman John
+Coco Jamboo|Mr. President
+Another Night|Real McCoy
+Cotton Eye Joe|Rednex
+Barbie Girl|Aqua
+Freed from Desire|Gala
+Better Off Alone|Alice Deejay
+Saturday Night|Whigfield
+It's My Life|Dr. Alban
+Sing Hallelujah!|Dr. Alban
+This Is the Way|E-Type
+Boom, Boom, Boom, Boom!!|Vengaboys
+We Like to Party! (The Vengabus)|Vengaboys
+Ecuador|Sash!
+Children|Robert Miles
+Bailando|Paradisio
+Dragostea Din Tei|O-Zone
+Pump Up the Jam|Technotronic
+Gonna Make You Sweat (Everybody Dance Now)|C+C Music Factory
+Tears Don't Lie|Mark 'Oh
+All That She Wants|Ace of Base
+The Sign|Ace of Base
+Show Me Love|Robin S.
+# Dance anthems
+Levels|Avicii
+Hey Brother|Avicii
+Titanium|David Guetta
+Don't You Worry Child|Swedish House Mafia
+Greyhound|Swedish House Mafia
+Animals|Martin Garrix
+Lean On|Major Lazer
+Summer|Calvin Harris
+Feel So Close|Calvin Harris
+We Found Love|Rihanna
+Clarity|Zedd
+One More Time|Daft Punk
+Sandstorm|Darude
+Satisfaction|Benny Benassi
+Call on Me|Eric Prydz
+Insomnia|Faithless
+Lola's Theme|Shapeshifters
+Turn Down for What|DJ Snake
+Where Are Ü Now|Jack Ü
+Faded|Alan Walker
+I Remember|deadmau5
+Prayer in C|Lilly Wood and The Prick
+Waves|Mr. Probz
+Cola|CamelPhat
+Losing It|FISHER
+Rather Be|Clean Bandit
+Latch|Disclosure
+Kernkraft 400|Zombie Nation
+Gecko (Overdrive)|Oliver Heldens
+Tsunami|DVBBS
+# R&B classics
+No Scrubs|TLC
+Waterfalls|TLC
+Say My Name|Destiny's Child
+Survivor|Destiny's Child
+End of the Road|Boyz II Men
+Motownphilly|Boyz II Men
+Un-Break My Heart|Toni Braxton
+No Diggity|Blackstreet
+Real Love|Mary J. Blige
+Family Affair|Mary J. Blige
+Fallin'|Alicia Keys
+If I Ain't Got You|Alicia Keys
+Let Me Love You|Mario
+Burn|Usher
+U Got It Bad|Usher
+Hold On|En Vogue
+This Is How We Do It|Montell Jordan
+Too Close|Next
+Pony|Ginuwine
+Doo Wop (That Thing)|Lauryn Hill
+Back at One|Brian McKnight
+Return of the Mack|Mark Morrison
+I Wanna Sex You Up|Color Me Badd
+Single Ladies (Put a Ring on It)|Beyoncé
+We Belong Together|Mariah Carey
+Fantasy|Mariah Carey
+Try Again|Aaliyah
+Are You That Somebody?|Aaliyah
+# Old school hip hop
+Rapper's Delight|The Sugarhill Gang
+The Message|Grandmaster Flash & The Furious Five
+Walk This Way|Run-D.M.C.
+It's Tricky|Run-D.M.C.
+Fight the Power|Public Enemy
+(You Gotta) Fight for Your Right (To Party!)|Beastie Boys
+Intergalactic|Beastie Boys
+Nuthin' but a "G" Thang|Dr. Dre
+Still D.R.E.|Dr. Dre
+California Love|2Pac
+Juicy|The Notorious B.I.G.
+Hypnotize|The Notorious B.I.G.
+C.R.E.A.M.|Wu-Tang Clan
+Gin and Juice|Snoop Dogg
+Shook Ones, Pt. II|Mobb Deep
+N.Y. State of Mind|Nas
+Jump Around|House of Pain
+Rump Shaker|Wreckx-N-Effect
+Shoop|Salt-N-Pepa
+Push It|Salt-N-Pepa
+It Was a Good Day|Ice Cube
+Straight Outta Compton|N.W.A.
+Regulate|Warren G
+The Choice Is Yours|Black Sheep
+Can I Kick It?|A Tribe Called Quest
+Scenario|A Tribe Called Quest
+Me Myself and I|De La Soul
+Mama Said Knock You Out|LL Cool J
+Paid in Full|Eric B. & Rakim
+They Reminisce Over You (T.R.O.Y.)|Pete Rock & C.L. Smooth
+Jump|Kris Kross
+Insane in the Brain|Cypress Hill
+Ruff Ryders' Anthem|DMX
+# Country
+Jolene|Dolly Parton
+9 to 5|Dolly Parton
+Take Me Home, Country Roads|John Denver
+Ring of Fire|Johnny Cash
+I Walk the Line|Johnny Cash
+Friends in Low Places|Garth Brooks
+Man! I Feel Like a Woman!|Shania Twain
+You're Still the One|Shania Twain
+Before He Cheats|Carrie Underwood
+Need You Now|Lady A
+Cruise|Florida Georgia Line
+Tennessee Whiskey|Chris Stapleton
+The Gambler|Kenny Rogers
+Achy Breaky Heart|Billy Ray Cyrus
+Stand by Your Man|Tammy Wynette
+Crazy|Patsy Cline
+On the Road Again|Willie Nelson
+Wagon Wheel|Darius Rucker
+Chicken Fried|Zac Brown Band
+Fast Car|Luke Combs
+Last Night|Morgan Wallen
+Texas Hold 'Em|Beyoncé
+Love Story|Taylor Swift
+Body Like a Back Road|Sam Hunt
+Mama Tried|Merle Haggard
+Coal Miner's Daughter|Loretta Lynn
+Boot Scootin' Boogie|Brooks & Dunn
+Gunpowder & Lead|Miranda Lambert
+A Bar Song (Tipsy)|Shaboozey
+I Had Some Help|Post Malone
+# Latin hits
+Despacito|Luis Fonsi
+Échame La Culpa|Luis Fonsi
+Macarena|Los del Río
+Livin' la Vida Loca|Ricky Martin
+La Bamba|Ritchie Valens
+Bailando|Enrique Iglesias
+Hips Don't Lie|Shakira
+Whenever, Wherever|Shakira
+Gasolina|Daddy Yankee
+Con Calma|Daddy Yankee
+Mi Gente|J Balvin
+Danza Kuduro|Don Omar
+Vivir Mi Vida|Marc Anthony
+Oye Como Va|Santana
+Smooth|Santana
+Bamboléo|Gipsy Kings
+La Bicicleta|Carlos Vives
+Taki Taki|DJ Snake
+Dákiti|Bad Bunny
+Tití Me Preguntó|Bad Bunny
+Tusa|KAROL G
+La Gozadera|Gente de Zona
+Ai Se Eu Te Pego|Michel Teló
+Suavemente|Elvis Crespo
+Hawái|Maluma
+La Camisa Negra|Juanes
+Ella Baila Sola|Eslabon Armado
+Lambada|Kaoma
+Pepas|Farruko
+## Deutsch
+# Deutschrock
+Mensch|Herbert Grönemeyer
+Bochum|Herbert Grönemeyer
+Männer|Herbert Grönemeyer
+Tage wie diese|Die Toten Hosen
+Hier kommt Alex|Die Toten Hosen
+Zehn kleine Jägermeister|Die Toten Hosen
+Schrei nach Liebe|Die Ärzte
+Männer sind Schweine|Die Ärzte
+Westerland|Die Ärzte
+Junge|Die Ärzte
+Du hast|Rammstein
+Sonne|Rammstein
+Engel|Rammstein
+Ich will|Rammstein
+Mein Herz brennt|Rammstein
+Durch den Monsun|Tokio Hotel
+Sonderzug nach Pankow|Udo Lindenberg
+Hinterm Horizont|Udo Lindenberg
+Über sieben Brücken musst du gehn|Peter Maffay
+Geboren um zu leben|Unheilig
+Junimond|Rio Reiser
+König von Deutschland|Rio Reiser
+Hurra hurra die Schule brennt|Extrabreit
+Ein Kompliment|Sportfreunde Stiller
+Lass uns gehen|Revolverheld
+Augen auf|Oomph!
+Sexy|Marius Müller-Westernhagen
+Freiheit|Marius Müller-Westernhagen
+# Neue Deutsche Welle
+99 Luftballons|Nena
+Nur geträumt|Nena
+Irgendwie, irgendwo, irgendwann|Nena
+Leuchtturm|Nena
+Major Tom (Völlig losgelöst)|Peter Schilling
+Da Da Da|Trio
+Der Kommissar|Falco
+Rock Me Amadeus|Falco
+Skandal im Sperrbezirk|Spider Murphy Gang
+Codo|DÖF
+Eisbär|Grauzone
+Ich will Spaß|Markus
+Bruttosozialprodukt|Geier Sturzflug
+Goldener Reiter|Joachim Witt
+Sternenhimmel|Hubert Kah
+Ein Jahr (Es geht voran)|Fehlfarben
+Tretboot in Seenot|Frl. Menke
+Blaue Augen|Ideal
+Berlin|Ideal
+Dreiklangsdimensionen|Rheingold
+Fred vom Jupiter|Die Doraus und die Marinas
+Carbonara|Spliff
+Ohne dich (schlaf' ich heut' Nacht nicht ein)|Münchener Freiheit
+Polizisten|Extrabreit
+# Schlager
+Atemlos durch die Nacht|Helene Fischer
+Herzbeben|Helene Fischer
+Ein Stern (... der deinen Namen trägt)|DJ Ötzi
+Verdammt, ich lieb' dich|Matthias Reim
+Griechischer Wein|Udo Jürgens
+Aber bitte mit Sahne|Udo Jürgens
+Ich war noch niemals in New York|Udo Jürgens
+Marmor, Stein und Eisen bricht|Drafi Deutscher
+Er gehört zu mir|Marianne Rosenberg
+Theo, wir fahr'n nach Lodz|Vicky Leandros
+Ein bißchen Frieden|Nicole
+Schöner fremder Mann|Connie Francis
+Ein Bett im Kornfeld|Jürgen Drews
+Wahnsinn|Wolfgang Petry
+Fiesta Mexicana|Rex Gildo
+Joana|Roland Kaiser
+Santa Maria|Roland Kaiser
+Schatzi schenk mir ein Foto|Mickie Krause
+Layla|DJ Robin & Schürze
+Hulapalu|Andreas Gabalier
+Tränen lügen nicht|Michael Holm
+Mendocino|Michael Holm
+Anita|Costa Cordalis
+Die immer lacht|Kerstin Ott
+Du hast mich tausendmal belogen|Andrea Berg
+1000 und 1 Nacht (Zoom)|Klaus Lage
+# Deutschrap
+Haus am See|Peter Fox
+Schwarz zu Blau|Peter Fox
+Die da!?!|Die Fantastischen Vier
+MfG|Die Fantastischen Vier
+Tag am Meer|Die Fantastischen Vier
+Mein Block|Sido
+Astronaut|Sido
+Chabos wissen wer der Babo ist|Haftbefehl
+Palmen aus Plastik|Bonez MC & RAF Camora
+Ohne mein Team|Bonez MC & RAF Camora
+Roller|Apache 207
+Komet|Udo Lindenberg & Apache 207
+Hurra die Welt geht unter|K.I.Z
+Easy|Cro
+Traum|Cro
+Kids (2 Finger an den Kopf)|Marteria
+Lila Wolken|Marteria
+Im Ascheregen|Casper
+Erfolg ist kein Glück|Kontra K
+Berlin lebt|Capital Bra
+Neymar|Capital Bra
+DODI|Shindy
+Weck mich auf|Samy Deluxe
+Jein|Fettes Brot
+Emanuela|Fettes Brot
+Nordisch by Nature|Fettes Brot
+Remmidemmi (Yippie Yippie Yeah)|Deichkind
+Leider geil|Deichkind
+Sonnenbank Flavour|Bushido
+A-N-N-A|Freundeskreis
+# Deutschpop
+Auf uns|Andreas Bourani
+Nur noch kurz die Welt retten|Tim Bendzko
+Dieser Weg|Xavier Naidoo
+Applaus, Applaus|Sportfreunde Stiller
+Wolke 7|Max Herre
+Bauch und Kopf|Mark Forster
+Chöre|Mark Forster
+Au Revoir|Mark Forster
+Feuerwerk|Wincent Weiss
+Musik sein|Wincent Weiss
+Alles nur geklaut|Die Prinzen
+Küssen verboten|Die Prinzen
+Liebe ist meine Rebellion|Frida Gold
+Geiles Leben|Glasperlenspiel
+Lieblingsmensch|Namika
+Symphonie|Silbermond
+Das Beste|Silbermond
+Leichtes Gepäck|Silbermond
+Wenn sie tanzt|Max Giesinger
+80 Millionen|Max Giesinger
+Ich lass für dich das Licht an|Revolverheld
+Halt dich an mir fest|Revolverheld
+Perfekte Welle|Juli
+Geile Zeit|Juli
+Guten Tag|Wir sind Helden
+Denkmal|Wir sind Helden
+Durch die schweren Zeiten|Udo Lindenberg
+Ein Kompliment|Sportfreunde Stiller
+# Deutsche Kinderlieder
+In der Weihnachtsbäckerei|Rolf Zuckowski
+Wie schön, dass du geboren bist|Rolf Zuckowski
+Stups, der kleine Osterhase|Rolf Zuckowski
+Ich schaff das schon|Rolf Zuckowski
+Winterkinder|Rolf Zuckowski
+1, 2, 3 im Sauseschritt|Detlev Jöcker
+Das Lied über mich|Volker Rosin
+Der Gorilla mit der Sonnenbrille|Volker Rosin
+Biene Maja|Karel Gott
+Heidi|Gitti & Erika
+Hey, Pippi Langstrumpf|Traditionell
+Alle meine Entchen|Traditionell
+Hänschen klein|Traditionell
+Kuckuck, Kuckuck, ruft's aus dem Wald|Traditionell
+Ein Vogel wollte Hochzeit machen|Traditionell
+Fuchs, du hast die Gans gestohlen|Traditionell
+Häschen in der Grube|Traditionell
+Alle Vögel sind schon da|Traditionell
+Backe, backe Kuchen|Traditionell
+Ich geh mit meiner Laterne|Traditionell
+Laterne, Laterne|Traditionell
+Hejo, spann den Wagen an|Traditionell
+Bruder Jakob|Traditionell
+Summ, summ, summ|Traditionell
+Weißt du, wie viel Sternlein stehen|Traditionell
+Grün, grün, grün sind alle meine Kleider|Traditionell
+Es tanzt ein Bi-Ba-Butzemann|Traditionell
+Ein Männlein steht im Walde|Traditionell
+Auf der Mauer, auf der Lauer|Traditionell
+Der Mond ist aufgegangen|Traditionell
+Taler, Taler, du musst wandern|Traditionell
+Meine Oma fährt im Hühnerstall Motorrad|Traditionell
+Die Affen rasen durch den Wald|Traditionell
+## Specials
+# Christmas songs
+All I Want for Christmas Is You|Mariah Carey
+Last Christmas|Wham!
+Jingle Bell Rock|Bobby Helms
+Rockin' Around the Christmas Tree|Brenda Lee
+Feliz Navidad|José Feliciano
+It's Beginning to Look a Lot Like Christmas|Michael Bublé
+Let It Snow! Let It Snow! Let It Snow!|Dean Martin
+White Christmas|Bing Crosby
+Driving Home for Christmas|Chris Rea
+Do They Know It's Christmas?|Band Aid
+Fairytale of New York|The Pogues
+Santa Tell Me|Ariana Grande
+Underneath the Tree|Kelly Clarkson
+Merry Christmas Everyone|Shakin' Stevens
+Happy Xmas (War Is Over)|John Lennon
+Wonderful Christmastime|Paul McCartney
+Step into Christmas|Elton John
+Merry Xmas Everybody|Slade
+Blue Christmas|Elvis Presley
+Mistletoe|Justin Bieber
+Christmas Lights|Coldplay
+Little Saint Nick|The Beach Boys
+Run Rudolph Run|Chuck Berry
+A Holly Jolly Christmas|Burl Ives
+It's the Most Wonderful Time of the Year|Andy Williams
+Christmas (Baby Please Come Home)|Darlene Love
+Thank God It's Christmas|Queen
+Snowman|Sia
+Stop the Cavalry|Jona Lewie
+Santa Baby|Eartha Kitt
+In der Weihnachtsbäckerei|Rolf Zuckowski
+# Disney songs
+Let It Go|Idina Menzel
+Into the Unknown|Idina Menzel
+Do You Want to Build a Snowman?|Kristen Bell
+Hakuna Matata|Nathan Lane
+I Just Can't Wait to Be King|Jason Weaver
+Can You Feel the Love Tonight|Elton John
+Under the Sea|Samuel E. Wright
+Kiss the Girl|Samuel E. Wright
+Part of Your World|Jodi Benson
+Poor Unfortunate Souls|Pat Carroll
+A Whole New World|Brad Kane
+Friend Like Me|Robin Williams
+Be Our Guest|Jerry Orbach
+Beauty and the Beast|Angela Lansbury
+Gaston|Richard White
+How Far I'll Go|Auliʻi Cravalho
+You're Welcome|Dwayne Johnson
+We Don't Talk About Bruno|Carolina Gaitán
+Surface Pressure|Jessica Darrow
+Colors of the Wind|Judy Kuhn
+Reflection|Lea Salonga
+I'll Make a Man Out of You|Donny Osmond
+The Bare Necessities|Phil Harris
+I Wan'na Be Like You|Louis Prima
+You've Got a Friend in Me|Randy Newman
+Go the Distance|Roger Bart
+I See the Light|Mandy Moore
+Supercalifragilisticexpialidocious|Julie Andrews
+Try Everything|Shakira
+# Film soundtracks
+My Heart Will Go On|Céline Dion
+Eye of the Tiger|Survivor
+Ghostbusters|Ray Parker Jr.
+(I've Had) The Time of My Life|Bill Medley & Jennifer Warnes
+Footloose|Kenny Loggins
+Danger Zone|Kenny Loggins
+Take My Breath Away|Berlin
+Skyfall|Adele
+Shallow|Lady Gaga
+I Will Always Love You|Whitney Houston
+Don't You (Forget About Me)|Simple Minds
+Gonna Fly Now|Bill Conti
+Lose Yourself|Eminem
+Flashdance... What a Feeling|Irene Cara
+Unchained Melody|The Righteous Brothers
+Oh, Pretty Woman|Roy Orbison
+(Everything I Do) I Do It for You|Bryan Adams
+Can't Stop the Feeling!|Justin Timberlake
+This Is Me|Keala Settle
+See You Again|Wiz Khalifa
+The Power of Love|Huey Lewis & The News
+Live and Let Die|Paul McCartney & Wings
+Goldfinger|Shirley Bassey
+Writing's on the Wall|Sam Smith
+No Time to Die|Billie Eilish
+What Was I Made For?|Billie Eilish
+Men in Black|Will Smith
+Holding Out for a Hero|Bonnie Tyler
+Old Time Rock & Roll|Bob Seger
+Misirlou|Dick Dale
+</script>
+<script>
+{
+// ---------- config ----------
+const LADDER = [5, 3, 2, 1.5, 1, 0.75, 0.5, 0.25];          // clip length per round (s)
+const BASE   = [100, 150, 200, 300, 400, 500, 700, 1000];   // points for a right answer
+const ANSWER_TIME = 20;                                      // seconds to answer after the clip
+// ---------- our song database ----------
+// Edit the block at <script id="songdb">: "## Group", "# Category", then "Title|Artist" lines.
+// The game only uses Deezer to find a 30s preview for a song; titles, artists and wrong options come from here.
+const DB = {}, GROUPS = [];
+{
+  let g = null, c = null;
+  for (const raw of document.getElementById('songdb').textContent.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('## ')) { g = {name: line.slice(3), cats: []}; GROUPS.push(g); }
+    else if (line.startsWith('# ')) { c = line.slice(2); DB[c] = []; g.cats.push(c); }
+    else if (c) { const [title, artist] = line.split('|'); DB[c].push({title: title.trim(), artist: (artist || '').trim()}); }
+  }
+}
+const CATS = Object.keys(DB);
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmtLen = s => (s >= 1 ? s : s.toFixed(2).replace(/^0/, '')) + 's';
+const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hide', s.id !== id)); window.scrollTo(0, 0); };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+// Deezer's public API has no CORS headers, so we use its JSONP mode.
+function dz(path) {
+  return new Promise((resolve, reject) => {
+    const cb = 'dz_' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); reject(new Error('Deezer did not answer')); }, 12000);
+    window[cb] = d => { done(); d && d.error ? reject(new Error(d.error.message || 'Deezer error')) : resolve(d); };
+    s.onerror = () => { done(); reject(new Error('Could not reach Deezer')); };
+    s.src = 'https://api.deezer.com' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
+const norm = s => String(s).toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const songKey = s => norm(s.title) + '|' + norm(s.artist);
+const songCache = new Map();
+// Finds a Deezer preview for one song of our database; null if Deezer has none.
+async function resolveSong(s) {
+  const k = songKey(s);
+  if (songCache.has(k)) return songCache.get(k);
+  const T = norm(s.title), A = norm(s.artist), trad = s.artist === 'Traditionell';
+  const titleOk = t => { const n = norm(t.title_short || t.title); return n === T || (n.length > 2 && (n.startsWith(T) || T.startsWith(n))); };
+  const aw = A.split(' ').filter(w => w.length > 2 && w !== 'the')[0] || A;
+  const artistOk = t => { const n = norm(t.artist?.name); return trad || n.includes(aw) || (n.length > 1 && A.includes(n)); };
+  const queries = trad ? ['track:"' + s.title + '"', s.title + ' Kinderlied']
+                       : ['artist:"' + s.artist + '" track:"' + s.title + '"', s.artist + ' ' + s.title];
+  let found = null;
+  for (const q of queries) {
+    try {
+      const r = await dz('/search?q=' + encodeURIComponent(q) + '&limit=15');
+      const list = (r.data || []).filter(t => t.preview && t.readable !== false && artistOk(t));
+      found = list.find(t => norm(t.title_short || t.title) === T) || list.find(titleOk);
+      if (found) break;
+    } catch (e) { console.warn('search', q, e); }
+  }
+  const out = found ? {...s, id: found.id, preview: found.preview, cover: found.album?.cover_medium || '',
+                       link: found.link || ('https://www.deezer.com/track/' + found.id)} : null;
+  songCache.set(k, out);
+  return out;
+}
+// Picks n songs of a category that have a preview, skipping keys in `used` (and adding to it).
+async function pickSongs(cat, n, used, onProgress) {
+  const cands = shuffle(DB[cat].filter(s => !used.has(songKey(s))));
+  const out = [];
+  while (out.length < n && cands.length) {
+    const batch = cands.splice(0, Math.min(4, n - out.length + 1));
+    const res = await Promise.all(batch.map(resolveSong));
+    for (const t of res) if (t && out.length < n && !used.has(songKey(t))) { out.push(t); used.add(songKey(t)); }
+    onProgress && onProgress(out.length, n);
+  }
+  return out;
+}
+// 4 options: the song plus 3 other songs of the same category, preferring other artists.
+function optionsFor(t, cat) {
+  const others = shuffle(DB[cat].filter(o => norm(o.title) !== norm(t.title)));
+  // "Traditionell" songs never count as the same artist, so a folk song isn't the odd one out.
+  const d = [], arts = new Set([norm(t.artist)]), same = o => o.artist !== 'Traditionell' && arts.has(norm(o.artist));
+  for (const o of others) { if (d.length === 3) break; if (!same(o)) { d.push(o); arts.add(norm(o.artist)); } }
+  for (const o of others) { if (d.length === 3) break; if (!d.includes(o)) d.push(o); }
+  return shuffle([t, ...d]);
+}
+
+// ---------- Bloop ----------
+// Several Bloops can exist (solo stage, party stage); the bloop* functions act on the current one.
+const NBARS = 7, IDLE = [45, 60, 72, 80, 72, 60, 45];
+function makeBloop(el) {
+  el.innerHTML = Array.from({length: NBARS}, () => '<div class="bar"></div>').join('') + '<div class="eyes"><div class="eye"></div><div class="eye"></div></div>';
+  return { el, bars: [...el.querySelectorAll('.bar')] };
+}
+let B = makeBloop($('bloop'));
+let bloop = B.el;
+function useBloop(b) { B = b; bloop = b.el; }
+function bloopSet(heights) { B.bars.forEach((b, i) => b.style.height = heights[i] + '%'); B.el.style.setProperty('--eh', heights[3] + '%'); }
+function bloopIdle() { B.el.classList.add('idle'); B.el.classList.remove('sad'); bloopSet(IDLE); }
+function bloopDance() { B.el.classList.remove('idle'); bloopSet(B.bars.map((_, i) => 30 + Math.random() * 70 * (1 - Math.abs(i - 3) / 6))); }
+function bloopShrink(frac) { B.el.classList.add('idle'); bloopSet(IDLE.map(h => 8 + (h - 8) * frac)); }
+function bloopReact(right) { B.el.classList.toggle('sad', !right); bloopSet(right ? [70, 85, 95, 100, 95, 85, 70] : [20, 18, 16, 15, 16, 18, 20]); }
+const soloBloop = B;
+
+// ---------- audio ----------
+const audio = new Audio();
+audio.preload = 'auto';
+audio.playsInline = true;
+let stopClip = null;
+function waitFor(el, ev, ms = 10000) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { el.removeEventListener(ev, h); rej(new Error('Audio ' + ev + ' timed out')); }, ms);
+    const h = () => { clearTimeout(t); res(); };
+    el.addEventListener(ev, h, {once: true});
+  });
+}
+async function prepare(track, start) {
+  audio.src = track.preview;
+  audio.load();
+  if (audio.readyState < 1) await waitFor(audio, 'loadedmetadata');
+  audio.currentTime = start;
+  if (audio.seeking) await waitFor(audio, 'seeked');
+}
+// Plays [start, start+len) of the preview. Stops by watching audio.currentTime,
+// so start-up latency does not eat into the clip.
+function playClip(start, len, onEnd) {
+  if (stopClip) stopClip();
+  revealStop(0);
+  let raf = 0, dance = 0, safety = 0, ended = false;
+  const finish = () => {
+    if (ended) return; ended = true;
+    cancelAnimationFrame(raf); clearInterval(dance); clearTimeout(safety); audio.pause(); stopClip = null; onEnd && onEnd();
+  };
+  // If the audio stalls (slow network), don't leave the round hanging.
+  safety = setTimeout(finish, (len + 4) * 1000);
+  stopClip = () => { onEnd = null; finish(); };
+  const go = () => {
+    audio.currentTime = start;
+    const p = audio.play();
+    dance = setInterval(bloopDance, 110); bloopDance();
+    const tick = () => { if (audio.currentTime >= start + len || audio.ended) finish(); else raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    if (p) p.catch(e => { finish(); $('status').textContent = 'Playback blocked: tap Play clip again'; console.warn(e); });
+  };
+  go();
+}
+
+
+// ---------- reveal: after an answer the real song fades in, plays ~10s, fades out ----------
+// Fading uses Web Audio when the preview CDN allows CORS (works on iPhone too);
+// otherwise it falls back to audio.volume, which iOS ignores (there it just starts and stops).
+const REVEAL_SECS = 10, FADE_IN = 1.5, FADE_OUT = 1.5;
+const RV = { el: null, ctx: null, gain: null, cors: true, t: [], iv: 0, track: null, start: 0 };
+function revealElement() {
+  if (RV.el) return RV.el;
+  const el = new Audio();
+  el.playsInline = true; el.preload = 'auto';
+  if (RV.cors) {
+    el.crossOrigin = 'anonymous';
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      RV.ctx = RV.ctx || new AC();
+      RV.gain = RV.ctx.createGain(); RV.gain.gain.value = 0;
+      RV.ctx.createMediaElementSource(el).connect(RV.gain); RV.gain.connect(RV.ctx.destination);
+    } catch (e) { console.warn(e); RV.gain = null; }
+  }
+  el.addEventListener('error', () => {
+    // No CORS on the audio: switch to a plain element and try again.
+    if (el !== RV.el || !el.crossOrigin) return;
+    RV.cors = false; RV.el = null; RV.gain = null;
+    if (RV.track) revealPlay(RV.track, RV.start);
+  });
+  RV.el = el;
+  return el;
+}
+const useGain = () => RV.gain && RV.el && RV.el.crossOrigin;
+function revealLevel(v, secs) {
+  if (useGain()) {
+    const g = RV.gain.gain, now = RV.ctx.currentTime;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v, now + Math.max(secs, 0.01));
+    return;
+  }
+  clearInterval(RV.iv);
+  const el = RV.el, from = el.volume, t0 = performance.now();
+  if (!secs) { try { el.volume = v; } catch {} return; }
+  RV.iv = setInterval(() => {
+    const f = Math.min(1, (performance.now() - t0) / (secs * 1000));
+    try { el.volume = from + (v - from) * f; } catch {}
+    if (f >= 1) clearInterval(RV.iv);
+  }, 40);
+}
+function revealPlay(track, start) {
+  revealStop(0);
+  const el = revealElement();
+  RV.track = track; RV.start = start;
+  if (RV.ctx && RV.ctx.state === 'suspended') RV.ctx.resume();
+  el.src = track.preview + '#t=' + Math.max(0, start - 2).toFixed(2);
+  revealLevel(0, 0);
+  el.addEventListener('playing', () => {
+    if (RV.el !== el || RV.track !== track) return;
+    revealLevel(1, FADE_IN);
+    RV.t.push(setTimeout(() => revealLevel(0, FADE_OUT), (REVEAL_SECS - FADE_OUT) * 1000));
+    RV.t.push(setTimeout(() => el.pause(), REVEAL_SECS * 1000 + 100));
+  }, {once: true});
+  const p = el.play(); if (p) p.catch(e => console.warn('reveal', e));
+}
+// Fade out early (when moving on), or stop at once with secs = 0.
+function revealStop(secs = 0.6) {
+  RV.t.forEach(clearTimeout); RV.t = [];
+  RV.track = null;
+  const el = RV.el;
+  if (!el || el.paused) return;
+  if (!secs) { el.pause(); return; }
+  revealLevel(0, secs);
+  RV.t.push(setTimeout(() => el.pause(), secs * 1000 + 60));
+}
+// Wake the audio engine inside a real tap, so iOS lets it play later.
+addEventListener('pointerdown', () => { revealElement(); if (RV.ctx && RV.ctx.state === 'suspended') RV.ctx.resume(); }, true);
+
+// ---------- game state ----------
+let pack = null, rounds = [], ri = 0, score = 0, jokerUsed = false;
+let phase = 'idle';        // idle | ready | clip | answer | done
+let timerLeft = ANSWER_TIME, timerInt = 0, clipPlayed = false;
+
+function buildRounds(tracks, cat) {
+  return tracks.map((t, i) => {
+    const len = LADDER[i];
+    // take the clip from the middle of the 30s preview, avoiding the fades at either end
+    const start = 7 + Math.random() * Math.max(0, 16 - len);
+    return { track: t, options: optionsFor(t, cat), len, start, answer: null, pts: 0 };
+  });
+}
+
+async function startGame(p, again) {
+  useBloop(soloBloop);
+  battle = null;
+  pack = p; $('homeErr').classList.add('hide');
+  $('loadText').textContent = 'Finding songs…';
+  // songs load in the background while the how-to-play carousel is showing
+  const loading = pickSongs(p.name, 8, new Set(), (a, n) => $('loadText').textContent = 'Finding songs ' + a + ' of ' + n + '…');
+  loading.catch(() => {});
+  if (!again) await tutorial('solo');
+  show('loading');
+  try {
+    const tracks = await loading;
+    if (tracks.length < 8) throw new Error('Deezer only had previews for ' + tracks.length + ' songs of "' + p.name + '". Check your connection or try another category.');
+    rounds = buildRounds(tracks, p.name); ri = 0; score = 0; jokerUsed = false;
+    await startRound();
+  } catch (e) {
+    show('home'); $('homeErr').textContent = e.message; $('homeErr').classList.remove('hide');
+  }
+}
+
+async function startRound() {
+  const r = rounds[ri];
+  revealStop();
+  show('play');
+  phase = 'loading'; clipPlayed = false; timerLeft = ANSWER_TIME; clearInterval(timerInt);
+  $('roundChip').textContent = 'Round ' + (ri + 1) + '/8';
+  $('scoreChip').textContent = score + ' pts';
+  $('clipLen').textContent = fmtLen(r.len);
+  $('timerFill').style.width = '100%'; $('timer').classList.remove('low');
+  $('revealBox').innerHTML = ''; $('nextBtn').classList.add('hide');
+  $('opts').innerHTML = r.options.map((o, i) => '<button class="btn opt" data-i="' + i + '" disabled><b>' + esc(o.title) + '</b><span>' + esc(o.artist) + '</span></button>').join('');
+  $('playBtn').disabled = true; $('playBtn').textContent = 'Loading…';
+  $('jokerBtn').disabled = true; $('jokerBtn').textContent = jokerUsed ? 'Joker used' : 'Joker ↺';
+  $('status').textContent = 'Getting the clip ready…';
+  bloopIdle();
+  try { await prepare(r.track, r.start); }
+  catch (e) { console.warn(e); }       // still let them try; play() will load it
+  phase = 'ready';
+  $('playBtn').disabled = false; $('playBtn').textContent = 'Play clip';
+  $('status').textContent = 'Ready? Tap to hear ' + fmtLen(r.len) + '.';
+}
+
+function setOptions(on) { document.querySelectorAll('#opts .opt').forEach(b => b.disabled = !on); }
+
+function onPlay() {
+  if (phase !== 'ready') return;
+  const r = rounds[ri];
+  phase = 'clip'; clipPlayed = true;
+  $('playBtn').disabled = true; $('playBtn').textContent = 'Listening…';
+  $('status').textContent = 'Listen…';
+  setOptions(true);
+  playClip(r.start, r.len, startTimer);
+}
+
+function startTimer() {
+  if (phase === 'done') return;
+  phase = 'answer';
+  $('playBtn').textContent = 'Clip played';
+  $('jokerBtn').disabled = jokerUsed;
+  $('status').textContent = 'Which song was that?';
+  const t0 = performance.now(), from = timerLeft;
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    timerLeft = Math.max(0, from - (performance.now() - t0) / 1000);
+    const f = timerLeft / ANSWER_TIME;
+    $('timerFill').style.width = (f * 100) + '%';
+    $('timer').classList.toggle('low', timerLeft < 5);
+    bloopShrink(f);
+    if (timerLeft <= 0) answer(-1);
+  }, 50);
+}
+
+function onJoker() {
+  if (jokerUsed || phase !== 'answer') return;
+  jokerUsed = true; clearInterval(timerInt);
+  phase = 'clip';
+  $('jokerBtn').disabled = true; $('jokerBtn').textContent = 'Joker used';
+  $('status').textContent = 'Joker! Once more…';
+  const r = rounds[ri];
+  timerLeft = ANSWER_TIME;                 // the joker gives a fresh full timer
+  $('timerFill').style.width = '100%'; $('timer').classList.remove('low');
+  playClip(r.start, r.len, startTimer);
+}
+
+function answer(i) {
+  if (phase !== 'clip' && phase !== 'answer') return;
+  phase = 'done'; clearInterval(timerInt); if (stopClip) stopClip();
+  const r = rounds[ri], right = i >= 0 && r.options[i] === r.track;
+  r.answer = i;
+  revealPlay(r.track, r.start);
+  r.pts = right ? BASE[ri] + Math.round(BASE[ri] * 0.5 * timerLeft / ANSWER_TIME) : 0;
+  score += r.pts;
+  $('scoreChip').textContent = score + ' pts';
+  document.querySelectorAll('#opts .opt').forEach((b, k) => {
+    b.disabled = true; b.style.opacity = 1;
+    if (r.options[k] === r.track) b.classList.add('right');
+    else if (k === i) b.classList.add('wrong');
+  });
+  $('status').textContent = right ? 'Yes! ' + fmtLen(r.len) + ' was enough.' : i < 0 ? "Time's up." : 'Not that one.';
+  bloopReact(right);
+  $('revealBox').innerHTML = '<div class="reveal">' + (r.track.cover ? '<img alt="" src="' + esc(r.track.cover) + '">' : '') +
+    '<div><b>' + esc(r.track.title) + '</b><br><span class="muted">' + esc(r.track.artist) + '</span><br>' +
+    '<a href="' + esc(r.track.link) + '" target="_blank" rel="noopener" class="muted">Listen on Deezer</a></div>' +
+    '<div class="pts">+' + r.pts + '</div></div>';
+  $('nextBtn').textContent = ri < 7 ? 'Next round' : 'See score';
+  $('nextBtn').classList.remove('hide');
+  $('nextBtn').focus({preventScroll: true});
+}
+
+function onNext() {
+  if (ri < 7) { ri++; startRound(); return; }
+  gameOver();
+}
+
+function gameOver() {
+  const key = 'wts-best-' + pack.name, best = store.get(key) || 0;
+  if (score > best) store.set(key, score);
+  const right = rounds.filter(r => r.pts > 0).length;
+  $('overTitle').textContent = right + ' of 8 right · ' + pack.name;
+  $('finalScore').textContent = score;
+  $('bestLine').textContent = score > best ? (best ? 'New best! Previous best was ' + best + '.' : 'First score on this pack.') : 'Your best on this pack: ' + best;
+  $('recap').innerHTML = rounds.map(r => '<div><span class="len">' + fmtLen(r.len) + '</span><span class="ok" style="background:' + (r.pts ? 'var(--lime)' : 'var(--red)') + '">' + (r.pts ? '✓' : '✗') + '</span>' +
+    '<span class="t"><b>' + esc(r.track.title) + '</b> · ' + esc(r.track.artist) + '</span><b>' + r.pts + '</b></div>').join('');
+  battleOver();
+  show('over');
+}
+
+
+// ---------- party mode ----------
+const COLORS = [
+  {bg: '#2B2BFF', bar: '#D4FF3A', fg: '#fff'}, {bg: '#FF8FD8', bar: '#2B2BFF', fg: '#111'},
+  {bg: '#D4FF3A', bar: '#2B2BFF', fg: '#111'}, {bg: '#FF7A1A', bar: '#D4FF3A', fg: '#111'},
+  {bg: '#8A5CFF', bar: '#D4FF3A', fg: '#fff'}, {bg: '#00B894', bar: '#FF8FD8', fg: '#111'},
+  {bg: '#00A8E8', bar: '#FF8FD8', fg: '#111'}, {bg: '#FFD23F', bar: '#8A5CFF', fg: '#111'}];
+const LIGHT = {bg: '#111111', bar: '#D4FF3A', fg: '#fff'};
+const colorOf = i => COLORS[i % COLORS.length];
+const partyBloop = makeBloop($('pBloop'));
+const P = { players: [], pools: {}, cats: [], used: new Set(), plan: [], step: -1, first: 0, cur: null, onGo: null };
+let setupRows = store.get('wts-party-setup') || [{name: '', cat: ''}, {name: '', cat: ''}, {name: '', cat: ''}];
+
+function renderSetup() {
+  $('pRows').innerHTML = setupRows.map((r, i) =>
+    '<div class="prow"><input id="pn' + i + '" placeholder="Player ' + (i + 1) + '" value="' + esc(r.name) + '" style="border-left:12px solid ' + colorOf(i).bg + '">' +
+    '<select id="pc' + i + '" class="sel">' + catOptions(r.cat) + '</select>' +
+    '<button data-del="' + i + '" aria-label="Remove player"' + (setupRows.length <= 2 ? ' disabled style="opacity:.3"' : '') + '>✕</button></div>').join('');
+}
+function catOptions(sel) {
+  return '<option value="">Surprise me</option>' + GROUPS.map(g => '<optgroup label="' + esc(g.name) + '">' +
+    g.cats.map(c => '<option' + (c === sel ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</optgroup>').join('');
+}
+function readSetup() { setupRows = setupRows.map((_, i) => ({name: $('pn' + i).value.trim(), cat: $('pc' + i).value.trim()})); store.set('wts-party-setup', setupRows); }
+
+// Plan of the game: big rounds with a lightning round between each pair.
+function makePlan(n) {
+  const R = n <= 4 ? 5 : 3;
+  const bigLen = R === 5 ? [5, 3, 2, 1, 0.5] : [4, 2, 1];
+  const bigPts = R === 5 ? [100, 150, 200, 300, 500] : [125, 200, 300];
+  const litLen = R === 5 ? [3, 2, 1.5, 1] : [3, 1];
+  const litPts = R === 5 ? [100, 150, 200, 300] : [100, 300];
+  const plan = [];
+  for (let r = 0; r < R; r++) {
+    plan.push({type: 'big', r, R, len: bigLen[r], pts: bigPts[r]});
+    if (r < R - 1) plan.push({type: 'light', k: r, K: R - 1, len: litLen[r], pts: litPts[r], minus: litPts[r] / 2});
+  }
+  return plan;
+}
+
+async function partyStart(again) {
+  readSetup();
+  const players = setupRows.map((r, i) => ({name: r.name || 'Player ' + (i + 1), cat: DB[r.cat] ? r.cat : shuffle(CATS.slice())[0], score: 0, last: 0, color: colorOf(i)}));
+  $('pErr').classList.add('hide');
+  Object.assign(P, {players, cats: [...new Set(players.map(p => p.cat))], used: new Set(), plan: makePlan(players.length), step: -1,
+                    first: Math.random() * players.length | 0, catsUsed: []});
+  partyNext();
+}
+
+// n songs from cat; if Deezer lacks previews, top up from the other chosen categories.
+async function partySongs(cat, n) {
+  show('loading'); $('loadText').textContent = 'Finding songs…';
+  let got = await pickSongs(cat, n, P.used, (a, m) => $('loadText').textContent = 'Finding songs ' + a + ' of ' + m + '…');
+  for (const c of shuffle(P.cats.filter(c => c !== cat))) {
+    if (got.length >= n) break;
+    got = got.concat((await pickSongs(c, n - got.length, P.used)).map(t => ({...t, cat: c})));
+  }
+  return got.map(t => ({...t, cat: t.cat || cat}));
+}
+const clipStart = len => 7 + Math.random() * Math.max(0, 16 - len);
+
+function boardHTML() {
+  const ps = P.players.slice().sort((a, b) => b.score - a.score);
+  return ps.map(p => {
+    const d = p.score - p.last;
+    return '<div><span class="sw" style="background:' + p.color.bg + '"></span><span class="n">' + esc(p.name) + '</span>' +
+      (d ? '<span class="d">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '') + '<span>' + p.score + '</span></div>';
+  }).join('');
+}
+function intro(tag, title, text, goLabel, onGo, final) {
+  $('pIntroTag').textContent = tag; $('pIntroTitle').textContent = title; $('pIntroText').textContent = text;
+  $('pBoard').innerHTML = boardHTML();
+  P.players.forEach(p => p.last = p.score);
+  $('pIntroGo').textContent = goLabel; P.onGo = onGo;
+  $('pIntroHome').classList.toggle('hide', !final);
+  show('pIntro');
+}
+
+async function partyNext() {
+  P.step++;
+  const st = P.plan[P.step];
+  if (!st) return partyOver();
+  P.cur = st;
+  if (st.type === 'big') {
+    // a random category from the pool, preferring ones not played yet
+    const fresh = P.cats.filter(c => !P.catsUsed.includes(c));
+    const cat = shuffle((fresh.length ? fresh : P.cats).slice())[0];
+    P.catsUsed.push(cat);
+    const n = P.players.length;
+    st.cat = cat;
+    const songs = await partySongs(cat, n);
+    if (songs.length < n) return partyFail();
+    st.turns = songs.map((t, k) => ({pi: (P.first + st.r + k) % n, track: t, options: optionsFor(t, t.cat), start: clipStart(st.len)}));
+    st.t = 0;
+    intro('Big round ' + (st.r + 1) + ' of ' + st.R, cat,
+      'Everyone gets their own ' + fmtLen(st.len) + ' clip and picks from 4 options. Right answer: +' + st.pts + '. No timer.',
+      P.players[st.turns[0].pi].name + ' starts', () => partyPass());
+  } else {
+    // lightning songs also come from the categories the players chose
+    const cat = shuffle(P.cats.slice())[0];
+    const [t] = await partySongs(cat, 1);
+    if (!t) return partyFail();
+    st.cat = t.cat; st.track = t; st.start = clipStart(st.len); st.replayed = false;
+    intro('Lightning round ' + (st.k + 1) + ' of ' + st.K, 'Everyone listen!',
+      'One ' + fmtLen(st.len) + ' clip for the whole table from ' + st.cat + '. Shout the title as soon as you know it. Right: +' + st.pts + ', wrong: −' + st.minus + '. Stuck? "Listen more" plays a longer clip for fewer points.',
+      'Ready', () => partyLightning());
+  }
+}
+
+function stageColors(c) {
+  const st = $('pStage'); st.style.background = c.bg; st.style.color = c.fg;
+  partyBloop.bars.forEach(b => b.style.background = c.bar);
+  $('pClipLen').style.color = c.bar;
+}
+function resetPlay() {
+  revealStop();
+  $('pOpts').innerHTML = ''; $('pReveal').innerHTML = '';
+  $('pWhoBox').classList.add('hide'); $('pJudge').classList.add('hide'); $('pNext').classList.add('hide');
+  $('pPlayBtn').classList.remove('hide'); $('pPlayBtn').disabled = true; $('pPlayBtn').textContent = 'Loading…';
+  useBloop(partyBloop); bloopIdle();
+}
+async function prepThen(track, start) {
+  try { await prepare(track, start); } catch (e) { console.warn(e); }
+  $('pPlayBtn').disabled = false; $('pPlayBtn').textContent = 'Play clip';
+}
+function revealHTML(t, ptsText) {
+  return '<div class="reveal">' + (t.cover ? '<img alt="" src="' + esc(t.cover) + '">' : '') +
+    '<div><b>' + esc(t.title) + '</b><br><span class="muted">' + esc(t.artist) + '</span><br>' +
+    '<a href="' + esc(t.link) + '" target="_blank" rel="noopener" class="muted">Listen on Deezer</a></div>' +
+    (ptsText ? '<div class="pts">' + ptsText + '</div>' : '') + '</div>';
+}
+
+// --- big round turns ---
+function partyPass() {
+  const st = P.cur, turn = st.turns[st.t], pl = P.players[turn.pi];
+  const card = $('pPassCard'); card.style.background = pl.color.bg; card.style.color = pl.color.fg;
+  $('pPassRound').textContent = 'Big round ' + (st.r + 1) + ' · ' + st.cat;
+  $('pPassName').textContent = pl.name;
+  $('pPassGo').textContent = "I'm " + pl.name + ', show my clip';
+  show('pPass');
+  resetPlay();
+  P.phase = 'loading';
+  prepThen(turn.track, turn.start).then(() => { P.phase = 'ready'; });
+}
+function partyTurn() {
+  const st = P.cur, turn = st.turns[st.t], pl = P.players[turn.pi];
+  stageColors(pl.color);
+  $('pChipL').textContent = pl.name; $('pChipR').textContent = pl.score + ' pts';
+  $('pClipLen').textContent = fmtLen(st.len);
+  $('pStatus').textContent = 'Tap to hear your ' + fmtLen(st.len) + ' clip.';
+  $('pOpts').innerHTML = turn.options.map((o, i) => '<button class="btn opt" data-i="' + i + '" disabled><b>' + esc(o.title) + '</b><span>' + esc(o.artist) + '</span></button>').join('');
+  show('pPlay');
+}
+function partyPlay() {
+  const st = P.cur;
+  if (st.type === 'light') return lightningPlay();
+  if ($('pPlayBtn').disabled) return;
+  const turn = st.turns[st.t];
+  $('pPlayBtn').disabled = true; $('pPlayBtn').textContent = 'Listening…';
+  $('pStatus').textContent = 'Listen…';
+  document.querySelectorAll('#pOpts .opt').forEach(b => b.disabled = false);
+  P.phase = 'clip';
+  playClip(turn.start, st.len, () => { if (P.phase !== 'clip') return; P.phase = 'answer'; bloopIdle(); $('pPlayBtn').textContent = 'Clip played'; $('pStatus').textContent = 'Which song was it? Take your time.'; });
+}
+function partyAnswer(i) {
+  if (P.phase !== 'clip' && P.phase !== 'answer') return;
+  P.phase = 'done'; if (stopClip) stopClip();
+  const st = P.cur, turn = st.turns[st.t], pl = P.players[turn.pi];
+  const right = turn.options[i] === turn.track;
+  revealPlay(turn.track, turn.start);
+  if (right) pl.score += st.pts;
+  $('pChipR').textContent = pl.score + ' pts';
+  document.querySelectorAll('#pOpts .opt').forEach((b, k) => {
+    b.disabled = true; b.style.opacity = 1;
+    if (turn.options[k] === turn.track) b.classList.add('right'); else if (k === i) b.classList.add('wrong');
+  });
+  $('pStatus').textContent = right ? 'Yes, ' + pl.name + '!' : 'Not that one, ' + pl.name + '.';
+  bloopReact(right);
+  $('pPlayBtn').classList.add('hide');
+  $('pReveal').innerHTML = revealHTML(turn.track, right ? '+' + st.pts : '+0');
+  const nextTurn = st.turns[st.t + 1];
+  $('pNext').textContent = nextTurn ? 'Pass to ' + P.players[nextTurn.pi].name : 'See the scores';
+  $('pNext').classList.remove('hide'); $('pNext').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+
+// --- lightning ---
+// "Listen more" plays a longer clip from the same spot; each step halves the points for a right answer.
+const MORE_ADD = [0, 3, 7];
+const litLen = st => st.len + MORE_ADD[st.more];
+const litPts = st => Math.round(st.pts / 2 ** st.more / 5) * 5;
+function litChips() {
+  const st = P.cur;
+  $('pChipR').textContent = '+' + litPts(st) + ' / −' + st.minus;
+  $('pClipLen').textContent = fmtLen(litLen(st));
+  const b = $('pMore');
+  if (st.more < MORE_ADD.length - 1) { b.disabled = false; b.textContent = 'Listen more: ' + fmtLen(litLen({...st, more: st.more + 1})) + ' for +' + litPts({...st, more: st.more + 1}); }
+  else { b.disabled = true; b.textContent = 'No more listening'; }
+}
+function partyLightning() {
+  const st = P.cur;
+  st.more = 0;
+  resetPlay();
+  stageColors(LIGHT);
+  $('pChipL').textContent = 'Lightning'; litChips();
+  $('pStatus').textContent = 'Phone in the middle. Everyone ready?';
+  $('pWho').innerHTML = P.players.map((p, i) => '<button class="btn" data-p="' + i + '" style="background:' + p.color.bg + ';color:' + p.color.fg + '">' + esc(p.name) + '</button>').join('');
+  show('pPlay');
+  P.phase = 'loading';
+  prepThen(st.track, st.start).then(() => { P.phase = 'ready'; });
+}
+function lightningPlay() {
+  const st = P.cur;
+  if ($('pPlayBtn').disabled) return;
+  $('pPlayBtn').disabled = true; $('pPlayBtn').textContent = 'Listening…';
+  $('pStatus').textContent = 'Shout it out!';
+  P.phase = 'clip';
+  playClip(st.start, litLen(st), () => {
+    bloopIdle(); P.phase = 'who';
+    $('pPlayBtn').classList.add('hide');
+    $('pStatus').textContent = 'Shout it out!';
+    $('pReplay').disabled = st.replayed;
+    $('pWhoBox').classList.remove('hide');
+  });
+}
+function lightningReplay() {
+  const st = P.cur;
+  if (st.replayed || P.phase !== 'who') return;
+  st.replayed = true; $('pReplay').disabled = true; P.phase = 'clip';
+  playClip(st.start, litLen(st), () => { bloopIdle(); P.phase = 'who'; });
+}
+function lightningMore() {
+  const st = P.cur;
+  if (P.phase !== 'who' || st.more >= MORE_ADD.length - 1) return;
+  st.more++; litChips();
+  $('pStatus').textContent = 'Longer clip, fewer points…';
+  P.phase = 'clip';
+  playClip(st.start, litLen(st), () => { bloopIdle(); P.phase = 'who'; $('pStatus').textContent = 'Shout it out!'; });
+}
+function lightningWho(pi) {
+  if (P.phase !== 'who' && P.phase !== 'clip') return;
+  if (stopClip) stopClip();
+  const st = P.cur;
+  P.phase = 'judge'; st.who = pi;
+  revealPlay(st.track, st.start);
+  $('pWhoBox').classList.add('hide');
+  if (pi < 0) {
+    $('pStatus').textContent = 'Nobody got it. It was:';
+    $('pReveal').innerHTML = revealHTML(st.track, '');
+    $('pNext').textContent = 'See the scores'; $('pNext').classList.remove('hide'); $('pNext').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    return;
+  }
+  const pl = P.players[pi];
+  stageColors(pl.color);
+  $('pStatus').textContent = pl.name + ' said… was it right? The title is enough.';
+  $('pReveal').innerHTML = revealHTML(st.track, '');
+  $('pRight').textContent = 'Right +' + litPts(st); $('pWrong').textContent = 'Wrong −' + st.minus;
+  $('pJudge').classList.remove('hide');
+}
+function lightningJudge(right) {
+  if (P.phase !== 'judge') return;
+  P.phase = 'done';
+  const st = P.cur, pl = P.players[st.who];
+  pl.score += right ? litPts(st) : -st.minus;
+  bloopReact(right);
+  $('pJudge').classList.add('hide');
+  $('pStatus').textContent = right ? pl.name + ' gets ' + litPts(st) + '!' : pl.name + ' loses ' + st.minus + '.';
+  $('pNext').textContent = 'See the scores'; $('pNext').classList.remove('hide'); $('pNext').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+
+function partyNextBtn() {
+  const st = P.cur;
+  if (st.type === 'big' && st.t < st.turns.length - 1) { st.t++; partyPass(); return; }
+  partyNext();
+}
+
+function partyFail() {
+  show('pSetup');
+  $('pErr').textContent = "Couldn't get song previews from Deezer. Check the connection and try again.";
+  $('pErr').classList.remove('hide');
+}
+function partyOver() {
+  const ps = P.players.slice().sort((a, b) => b.score - a.score);
+  const top = ps.filter(p => p.score === ps[0].score).map(p => p.name);
+  intro('Final scores', top.length > 1 ? top.join(' and ') + ' tie!' : top[0] + ' wins!',
+    'Thanks for playing. Same players again?', 'Play again', () => partyStart(true), true);
+}
+
+
+// ---------- how-to-play carousels ----------
+// art: text shown big on a coloured card, or {bloop: [bar heights]} for a mini Bloop.
+const TUT = {
+  solo: [
+    {bg: 'var(--lime)', art: '5s → ¼s', h: '8 clips, each one shorter', p: 'You hear a short bit from the middle of a song and pick the right title and artist from 4 options. The first clip is 5 seconds, the last only a quarter of a second.'},
+    {bg: 'var(--blue)', art: {bloop: [30, 45, 60, 70, 60, 45, 30]}, h: 'Tap, listen, answer', p: 'Tap "Play clip" to hear it once. Then you have 20 seconds to answer, and Bloop shrinks as the time runs out. No time to look it up!'},
+    {bg: 'var(--pink)', art: '+1000', h: 'Shorter clip, more points', p: 'A right answer is worth 100 points on the first clip, rising to 1,000 on the last. Answer fast for up to 50% extra. A wrong answer or running out of time scores 0, and the game goes on.'},
+    {bg: '#fff', art: 'Joker ↺', h: 'One joker per game', p: 'Stuck? The joker plays the clip once more and gives you a fresh 20 seconds. You only get one, so save it for the tiny clips.'},
+    {bg: 'var(--lime)', art: '♪ 10s', h: 'Then hear the real song', p: 'After each answer the song fades in for 10 seconds. At the end you see your score and every song, and your best score for each category is saved.'}
+  ],
+  party: [
+    {bg: 'var(--pink)', art: {bloop: [40, 70, 50, 80, 55, 75, 45]}, h: 'One phone, the whole table', p: 'Put the phone in the middle. Everyone has their own colour, and the app says whose turn it is, so just pass the phone along.'},
+    {bg: 'var(--lime)', art: '1 clip each', h: 'Big rounds', p: "In a big round, each player hears their own clip from one of the chosen categories and picks from 4 options. There's no timer, and everyone can see the options."},
+    {bg: 'var(--blue)', art: '5s → ½s', h: 'Clips shrink, points grow', p: 'Every big round the clips get shorter and right answers are worth more. With up to 4 players you play 5 big rounds; with 5 or more, 3.'},
+    {bg: '#111', fg: 'var(--lime)', art: 'Lightning!', h: 'Lightning rounds', p: 'Between big rounds, everyone hears the same clip at once. No options: the first one to shout the title gets to answer. The title is enough.'},
+    {bg: '#fff', art: 'Who was first?', h: 'Tap, reveal, judge', p: "Tap the name of whoever shouted first. The app shows the song and the group decides: right wins points, wrong loses some. If nobody knows, tap \u201cNobody knew\u201d."},
+    {bg: 'var(--pink)', art: '+ Listen more', h: 'Need more?', p: '"Listen more" plays a longer clip for half the points, and you can use it twice. "Replay once" plays the same clip again for free.'},
+    {bg: 'var(--lime)', art: '1st', h: 'Highest score wins', p: 'After each round you see the scoreboard. When the last big round is done, the player with the most points wins.'}
+  ]
+};
+let tutDone = null, tutKind = 'solo';
+function tutorial(kind) {
+  return new Promise(resolve => {
+    const slides = TUT[kind]; tutKind = kind;
+    $('tutTag').textContent = kind === 'party' ? 'Party mode · how to play' : 'Solo · how to play';
+    $('tutScroll').innerHTML = slides.map((s, i) => '<div class="slide" aria-label="' + (i + 1) + ' of ' + slides.length + '">' +
+      '<div class="art" style="background:' + s.bg + ';color:' + (s.fg || (s.bg === 'var(--blue)' ? '#fff' : 'var(--ink)')) + '">' +
+      (typeof s.art === 'string' ? esc(s.art) : '<div class="bloop" data-h="' + s.art.bloop.join(',') + '"></div>') + '</div>' +
+      '<h3>' + esc(s.h) + '</h3><p>' + esc(s.p) + '</p></div>').join('');
+    $('tutScroll').querySelectorAll('.bloop').forEach(el => {
+      const b = makeBloop(el), hs = el.dataset.h.split(',');
+      b.bars.forEach((bar, i) => { bar.style.height = hs[i] + '%'; bar.style.background = 'var(--lime)'; });
+      el.style.setProperty('--eh', hs[3] + '%');
+    });
+    $('tutDots').innerHTML = slides.map(() => '<i></i>').join('');
+    tutDone = () => { tutDone = null; resolve(); };
+    show('tut');
+    $('tutScroll').scrollLeft = 0;
+    tutUpdate();
+  });
+}
+const tutIndex = () => { const sc = $('tutScroll'); return Math.round(sc.scrollLeft / Math.max(1, sc.clientWidth)); };
+function tutUpdate() {
+  const i = tutIndex(), n = $('tutScroll').children.length;
+  [...$('tutDots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  $('tutPrev').disabled = i === 0;
+  $('tutNext').textContent = i >= n - 1 ? (tutKind === 'party' ? 'Add players' : "Let's play") : 'Next';
+}
+function tutGo(d) {
+  const sc = $('tutScroll'), i = tutIndex(), n = sc.children.length;
+  if (i + d >= n) { tutDone && tutDone(); return; }
+  sc.children[Math.max(0, i + d)].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'start'});
+}
+$('tutScroll').addEventListener('scroll', () => tutUpdate(), {passive: true});
+$('tutScroll').addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); tutGo(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); tutGo(-1); } });
+$('tutNext').addEventListener('click', () => tutGo(1));
+$('tutPrev').addEventListener('click', () => tutGo(-1));
+$('tutSkip').addEventListener('click', () => tutDone && tutDone());
+
+
+// ---------- battle: async 1-vs-1 by link, no server ----------
+// The challenge link carries the category, the exact 8 songs, options and clip spots, plus the challenger's points.
+let battle = null;   // set while playing someone's challenge
+const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+const idxOf = (cat, song) => DB[cat].findIndex(x => songKey(x) === songKey(song));
+const baseUrl = () => location.href.split('#')[0];
+const myName = () => (store.get('wts-name') || '').trim();
+function encodeGame(name) {
+  return {v: 1, cat: pack.name, n: name, s: score, p: rounds.map(r => r.pts),
+          r: rounds.map(r => [idxOf(pack.name, r.track), r.options.map(o => idxOf(pack.name, o)), Math.round(r.start * 10)])};
+}
+async function shareLink(url, text, msgEl) {
+  msgEl.innerHTML = '<input class="linkbox" readonly value="' + esc(url) + '" aria-label="Link"><span class="muted">If sharing doesn\'t open, copy this link.</span>';
+  const inp = msgEl.querySelector('input'); inp.addEventListener('focus', () => inp.select());
+  try { if (navigator.share) { await navigator.share({title: "What's that song?", text, url}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); msgEl.insertAdjacentHTML('beforeend', '<b>Link copied.</b>'); } catch {}
+}
+function nameField(id) { return '<label for="' + id + '" style="font-weight:700">Your name</label><input id="' + id + '" maxlength="20" placeholder="So your friend knows who it is" value="' + esc(myName()) + '">'; }
+function readName(id) { const v = $(id).value.trim(); store.set('wts-name', v); return v || 'A friend'; }
+
+// Round-by-round comparison. a and b: {n, p:[points]}
+function compareHTML(cat, c, a, b) {
+  const sa = a.p.reduce((x, y) => x + y, 0), sb = b.p.reduce((x, y) => x + y, 0);
+  return '<div class="cmp"><div class="h"><span>Clip</span><span>Song</span><span>' + esc(a.n) + '</span><span>' + esc(b.n) + '</span></div>' +
+    c.r.map((r, i) => { const s = DB[cat][r[0]] || {title: '?', artist: ''};
+      return '<div><span>' + fmtLen(LADDER[i]) + '</span><span class="t">' + esc(s.title) + '</span>' +
+        '<span><b class="' + (a.p[i] > b.p[i] ? 'w' : '') + '">' + a.p[i] + '</b></span><span><b class="' + (b.p[i] > a.p[i] ? 'w' : '') + '">' + b.p[i] + '</b></span></div>'; }).join('') +
+    '<div class="h"><span></span><span>Total</span><span>' + sa + '</span><span>' + sb + '</span></div></div>';
+}
+function verdict(a, b) {
+  const sa = a.p.reduce((x, y) => x + y, 0), sb = b.p.reduce((x, y) => x + y, 0);
+  return sa === sb ? "It's a draw!" : (sa > sb ? a.n : b.n) + ' wins!';
+}
+
+// Called from gameOver(): adds the challenge / reply controls.
+function battleOver() {
+  const box = $('battleBox');
+  $('againBtn').classList.toggle('hide', !!battle);
+  $('recap').classList.toggle('hide', !!battle);
+  if (!battle) {
+    box.innerHTML = '<b>Battle a friend</b><span class="muted">They get the same 8 clips and options, and see your score to beat.</span>' +
+      nameField('bName') + '<button class="btn blue" id="bSend">Challenge a friend</button><div id="bMsg" style="display:grid;gap:6px"></div>';
+    $('bSend').onclick = () => {
+      const c = encodeGame(readName('bName'));
+      shareLink(baseUrl() + '#c=' + b64e(c), c.n + ' scored ' + c.s + ' on "' + c.cat + '" in What\'s that song? Can you beat it?', $('bMsg'));
+    };
+    return;
+  }
+  const c = battle, me = {n: battle.me, p: rounds.map(r => r.pts)}, them = {n: c.n, p: c.p};
+  $('overTitle').textContent = verdict(me, them);
+  $('bestLine').textContent = 'You vs ' + c.n + ' on ' + c.cat + '.';
+  box.innerHTML = compareHTML(c.cat, c, me, them) +
+    '<button class="btn blue" id="bReply">Send your result to ' + esc(c.n) + '</button><div id="bMsg" style="display:grid;gap:6px"></div>';
+  $('bReply').onclick = () => {
+    const res = {...c, m: me.n, q: me.p};
+    shareLink(baseUrl() + '#r=' + b64e(res), me.n + ' played your "' + c.cat + '" challenge: ' + verdict(me, them), $('bMsg'));
+  };
+}
+
+async function startBattle(c) {
+  useBloop(soloBloop);
+  battle = c; pack = {name: c.cat};
+  $('loadText').textContent = 'Finding songs…';
+  const loading = Promise.all(c.r.map(r => resolveSong(DB[c.cat][r[0]])));
+  loading.catch(() => {});
+  await tutorial('solo');
+  show('loading');
+  try {
+    const tracks = await loading;
+    if (tracks.some(t => !t)) throw new Error("Deezer didn't return all 8 songs of this challenge. Check your connection and open the link again.");
+    rounds = c.r.map((r, i) => ({ track: tracks[i], options: r[1].map(k => k === r[0] ? tracks[i] : DB[c.cat][k]),
+                                 len: LADDER[i], start: r[2] / 10, answer: null, pts: 0 }));
+    ri = 0; score = 0; jokerUsed = false;
+    await startRound();
+  } catch (e) { battleScreen('Something went wrong', e.message, ''); }
+}
+
+function battleScreen(title, text, body) { $('bTitle').textContent = title; $('bText').textContent = text; $('bBody').innerHTML = body; show('battle'); }
+function openFromLink() {
+  const m = location.hash.match(/^#([cr])=(.+)$/);
+  if (!m) return;
+  let d; try { d = b64d(m[2]); } catch { return battleScreen('Broken link', "This battle link couldn't be read. Ask your friend to send it again.", ''); }
+  if (!DB[d.cat] || !Array.isArray(d.r) || d.r.length !== 8) return battleScreen('Old link', 'This battle link is from another version of the game.', '');
+  if (m[1] === 'c') {
+    battleScreen(d.n + ' challenges you!', d.n + ' scored ' + d.s + ' points on ' + d.cat + '. You get the same 8 clips. Can you beat it?',
+      nameField('inName') + '<button class="btn primary" id="inGo">Accept the challenge</button>');
+    $('inGo').onclick = () => startBattle({...d, me: readName('inName')});
+  } else {
+    const a = {n: d.n, p: d.p}, b = {n: d.m, p: d.q};
+    battleScreen(verdict(a, b), d.m + ' played the ' + d.cat + ' challenge.', compareHTML(d.cat, d, a, b));
+  }
+}
+$('bHome').addEventListener('click', () => { battle = null; history.replaceState(null, '', baseUrl()); show('home'); });
+
+// ---------- wire up ----------
+$('cats').innerHTML = GROUPS.map(g => '<div class="ghead">' + esc(g.name) + '</div><div class="cats">' +
+  g.cats.map(c => '<button class="btn cat" data-c="' + esc(c) + '"><span>' + esc(c) + '</span><small>' + DB[c].length + ' songs</small></button>').join('') + '</div>').join('');
+$('cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) startGame({name: b.dataset.c}); });
+$('playBtn').addEventListener('click', onPlay);
+$('jokerBtn').addEventListener('click', onJoker);
+$('opts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b && !b.disabled) answer(+b.dataset.i); });
+$('nextBtn').addEventListener('click', onNext);
+$('againBtn').addEventListener('click', () => startGame(pack, true));
+$('homeBtn').addEventListener('click', () => { revealStop(); if (battle) { battle = null; history.replaceState(null, '', baseUrl()); } show('home'); });
+$('partyBtn').addEventListener('click', async () => { await tutorial('party'); renderSetup(); show('pSetup'); });
+$('pAdd').addEventListener('click', () => { readSetup(); setupRows.push({name: '', cat: ''}); renderSetup(); $('pn' + (setupRows.length - 1)).focus(); });
+$('pRows').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b || setupRows.length <= 2) return; readSetup(); setupRows.splice(+b.dataset.del, 1); renderSetup(); });
+$('pStart').addEventListener('click', () => partyStart(false));
+$('pBack').addEventListener('click', () => { readSetup(); show('home'); });
+$('pIntroGo').addEventListener('click', () => P.onGo && P.onGo());
+$('pIntroHome').addEventListener('click', () => { revealStop(); show('home'); });
+$('pPassGo').addEventListener('click', partyTurn);
+$('pPlayBtn').addEventListener('click', partyPlay);
+$('pOpts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b && !b.disabled) partyAnswer(+b.dataset.i); });
+$('pWho').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) lightningWho(+b.dataset.p); });
+$('pReplay').addEventListener('click', lightningReplay);
+$('pMore').addEventListener('click', lightningMore);
+$('pNobody').addEventListener('click', () => lightningWho(-1));
+$('pRight').addEventListener('click', () => lightningJudge(true));
+$('pWrong').addEventListener('click', () => lightningJudge(false));
+$('pNext').addEventListener('click', partyNextBtn);
+bloopIdle();
+openFromLink();
+addEventListener('hashchange', openFromLink);
+window.__party = P; window.__rv = RV;
+window.__game = { get rounds() { return rounds; }, get score() { return score; }, get phase() { return phase; } };
+}
+</script>
+</body>
+</html>
