@@ -68,6 +68,8 @@ input{font:inherit;font-size:16px;width:100%;min-height:52px;border:3px solid va
 .hide{display:none!important}
 .err{background:var(--pink);border:3px solid var(--ink);border-radius:16px;padding:12px;font-weight:500}
 .party-cta{background:var(--pink);display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.btn.mode{display:flex;flex-direction:column;gap:4px;min-height:96px;justify-content:center;margin:0}
+.btn.mode small{font-weight:500;font-size:15px}
 .party-cta small{font-weight:500;font-size:14px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .prow .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:inline-block;margin-right:6px;vertical-align:-1px}
@@ -101,12 +103,20 @@ select{font:inherit;font-size:16px;width:100%;border:3px solid var(--ink);border
 </head>
 <body>
 <main>
-  <!-- HOME -->
-  <section id="home" class="screen">
-    <div class="row" style="margin-bottom:6px"><h1>What's that song?</h1></div>
-    <button class="btn party-cta" id="partyBtn"><span class="big" style="font-size:20px">Party mode</span><small>One phone on the table, 2 or more players</small></button>
-    <p class="muted" style="margin:12px 0 0"><b>Battle a friend:</b> play any category below, then tap "Challenge a friend" to send them the same 8 clips.</p>
-    <p class="muted" style="margin:10px 0 14px"><b>Solo:</b> 8 clips, each shorter than the last. Pick a pack.</p>
+  <!-- START: pick a mode -->
+  <section id="modes" class="screen" style="display:flex;flex-direction:column;gap:16px">
+    <h1>What's that song?</h1>
+    <p class="muted" style="margin:0">How do you want to play?</p>
+    <div class="stage" style="padding:20px 16px"><div class="bloop idle" id="mBloop"></div></div>
+    <button class="btn mode" id="soloModeBtn" style="background:var(--lime)"><span class="big" style="font-size:22px">Solo &amp; challenge</span><small>Play 8 clips on your own, then challenge a friend to beat your score.</small></button>
+    <button class="btn mode party-cta" id="partyBtn"><span class="big" style="font-size:22px">Party mode</span><small>One phone on the table, 2 or more players.</small></button>
+  </section>
+
+  <!-- HOME: solo & challenge categories -->
+  <section id="home" class="screen hide">
+    <div class="row" style="margin-bottom:6px"><button class="skip" id="homeBack" style="padding-left:0">← Back</button></div>
+    <h2>Solo &amp; challenge</h2>
+    <p class="muted" style="margin:8px 0 14px">Pick a category. You get 8 clips, each shorter than the last. Afterwards you can send a friend the same 8 clips to beat your score.</p>
     <div id="cats"></div>
     <p id="homeErr" class="err hide"></p>
   </section>
@@ -125,7 +135,7 @@ select{font:inherit;font-size:16px;width:100%;border:3px solid var(--ink);border
     <h2 id="bTitle"></h2>
     <p id="bText" style="margin:0"></p>
     <div id="bBody" style="display:grid;gap:10px"></div>
-    <button class="btn" id="bHome" style="text-align:center">Go to the home screen</button>
+    <button class="btn" id="bHome" style="text-align:center">Go to the start screen</button>
   </section>
 
   <!-- LOADING -->
@@ -159,7 +169,7 @@ select{font:inherit;font-size:16px;width:100%;border:3px solid var(--ink);border
     <div class="recap" id="recap"></div>
     <div id="battleBox" style="display:grid;gap:10px"></div>
     <button class="btn primary" id="againBtn">Play again</button>
-    <button class="btn" id="homeBtn" style="text-align:center">Pick another pack</button>
+    <button class="btn" id="homeBtn" style="text-align:center">Pick another category</button>
   </section>
 
   <!-- PARTY SETUP -->
@@ -182,7 +192,7 @@ select{font:inherit;font-size:16px;width:100%;border:3px solid var(--ink);border
     <p id="pIntroText" style="margin:0"></p>
     <div class="board" id="pBoard"></div>
     <button class="btn primary" id="pIntroGo">Go</button>
-    <button class="btn hide" id="pIntroHome" style="text-align:center">Back to home</button>
+    <button class="btn hide" id="pIntroHome" style="text-align:center">Back to start</button>
   </section>
 
   <!-- PARTY: pass the phone -->
@@ -2647,7 +2657,7 @@ function openFromLink() {
     battleScreen(verdict(a, b), d.m + ' played the ' + d.cat + ' challenge.', compareHTML(d.cat, d, a, b));
   }
 }
-$('bHome').addEventListener('click', () => { battle = null; history.replaceState(null, '', baseUrl()); show('home'); });
+$('bHome').addEventListener('click', () => { battle = null; history.replaceState(null, '', baseUrl()); show('modes'); });
 
 // ---------- wire up ----------
 $('cats').innerHTML = GROUPS.map(g => '<div class="ghead">' + esc(g.name) + '</div><div class="cats">' +
@@ -2663,9 +2673,12 @@ $('partyBtn').addEventListener('click', async () => { await tutorial('party'); r
 $('pAdd').addEventListener('click', () => { readSetup(); setupRows.push({name: '', cat: ''}); renderSetup(); $('pn' + (setupRows.length - 1)).focus(); });
 $('pRows').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b || setupRows.length <= 2) return; readSetup(); setupRows.splice(+b.dataset.del, 1); renderSetup(); });
 $('pStart').addEventListener('click', () => partyStart(false));
-$('pBack').addEventListener('click', () => { readSetup(); show('home'); });
+$('pBack').addEventListener('click', () => { readSetup(); show('modes'); });
 $('pIntroGo').addEventListener('click', () => P.onGo && P.onGo());
-$('pIntroHome').addEventListener('click', () => { revealStop(); show('home'); });
+$('pIntroHome').addEventListener('click', () => { revealStop(); show('modes'); });
+$('soloModeBtn').addEventListener('click', () => show('home'));
+$('homeBack').addEventListener('click', () => show('modes'));
+{ const mb = makeBloop($('mBloop')); mb.bars.forEach((b, i) => b.style.height = [40, 62, 78, 90, 78, 62, 40][i] + '%'); $('mBloop').style.setProperty('--eh', '90%'); }
 $('pPassGo').addEventListener('click', partyTurn);
 $('pPlayBtn').addEventListener('click', partyPlay);
 $('pOpts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b && !b.disabled) partyAnswer(+b.dataset.i); });
